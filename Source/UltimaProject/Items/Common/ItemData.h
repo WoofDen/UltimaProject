@@ -24,17 +24,19 @@ class AItem;
 class UContainerComponent;
 
 /**
- * FItemLocation
- * Describes ItemData location
+ * FItemDataVariation
  * If the item is an in-world item, the Item property will be set
  * Otherwise, ContainerComponent & ContainerItemHandle expected to be set
  */
 USTRUCT(BlueprintType)
-struct FItemDataLocation
+struct FItemDataVariation
 {
 	GENERATED_BODY()
 
-	FItemDataLocation() = default;
+	FItemDataVariation() = default;
+
+	FItemDataVariation(AItem* WorldItem);
+	FItemDataVariation(UContainerComponent* InContainerComponent, int32 InContainerItemHandle);
 
 	UPROPERTY(BlueprintReadOnly)
 	TWeakObjectPtr<AItem> Item;
@@ -44,6 +46,26 @@ struct FItemDataLocation
 
 	UPROPERTY(BlueprintReadOnly)
 	int32 ContainerItemHandle = 0;
+	
+	bool IsWorldItem() const
+	{
+		return Item.IsValid();
+	}
+	
+	bool IsValid() const
+	{
+		return Item.IsValid() || (ContainerComponent.IsValid() && ContainerItemHandle != 0);
+	}
+	
+	bool operator==(const FItemDataVariation& Other) const
+	{
+		return Item == Other.Item
+			&& ContainerComponent == Other.ContainerComponent
+			&& ContainerItemHandle == Other.ContainerItemHandle;
+	}
+	
+	const class UItemDataAsset* GetStaticData() const;
+	const struct FItemData& GetItemData() const;
 };
 
 USTRUCT()
@@ -155,6 +177,9 @@ public:
 	TSoftObjectPtr<UStaticMesh> WorldMesh;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Overrides")
+	TArray<TObjectPtr<UMaterialInterface>> OverrideMaterials;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Overrides")
 	bool bOverrideWorldTransform = false;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Overrides", meta=(EditCondition = bOverrideWorldTransform, EditConditionHides))
@@ -220,14 +245,14 @@ struct ULTIMAPROJECT_API FItemData
 
 protected:
 	// Data asset with static props
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TSoftObjectPtr<const UItemDataAsset> StaticDataSoftPtr;
 
 	UPROPERTY(Transient, BlueprintReadOnly)
 	mutable TObjectPtr<const UItemDataAsset> StaticData;
 
 	// Item runtime values ( amount, durability, etc )
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, meta = (ExposeOnSpawn="true"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ExposeOnSpawn="true"))
 	FItemInstanceData InstanceData;
 
 public:
@@ -251,8 +276,9 @@ public:
 
 	void SetStaticData(const UItemDataAsset* InStaticData);
 	void SetStaticData(TSoftObjectPtr<const UItemDataAsset> InStaticDataSoftPtr);
-	
+
 	void LoadStaticData();
+	void ResetCache();
 
 	const FItemInstanceData& GetInstanceData() const;
 

@@ -4,11 +4,16 @@
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Framework/UPPlayerController.h"
 
-bool UContextActionHandler_OpenContainer::HandleAction(AUPPlayerController* PC, AItem* Item)
+bool UContextActionHandler_OpenContainer::HandleAction(AUPPlayerController* PC, const FItemDataVariation& ItemVariation)
 {
 	NULLCHECK_RETURN(PC, false);
 
-	UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(Item);
+	if (!ItemVariation.IsWorldItem())
+	{
+		return false;
+	}
+
+	UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(ItemVariation.Item.Get());
 
 	if (PC->IsContainerOpened(ContainerComponent))
 	{
@@ -22,10 +27,15 @@ bool UContextActionHandler_OpenContainer::HandleAction(AUPPlayerController* PC, 
 	return true;
 }
 
-bool UContextActionHandler_OpenContainer::IsAvailable(AUPPlayerController* PC, AItem* Item)
+bool UContextActionHandler_OpenContainer::IsAvailable(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation)
 {
-	UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(Item);
+	if (!ItemVariation.IsWorldItem())
+	{
+		return false;
+	}
+
+	UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(ItemVariation.Item.Get());
 	NULLCHECK_RETURN(ContainerComponent, false);
-	
+
 	return ContainerComponent->IsAccessible(PC);
 }

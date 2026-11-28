@@ -28,7 +28,7 @@ AItem::AItem()
 	bReplicates = true;
 	bReplicateUsingRegisteredSubObjectList = true;
 
-	ItemDefault.InstanceData.Amount = 1;
+	ItemData.InstanceData.Amount = 1;
 }
 
 void AItem::RemoveFromWorld()
@@ -53,22 +53,20 @@ bool AItem::SetItemData(FItemData&& NewData)
 	}
 
 	ItemData = NewData;
-	ItemData.LoadStaticData();
 
-	OnStaticDataSet();
+	BuildWorldItem();
 
 	return true;
 }
 
-void AItem::OnStaticDataSet()
+void AItem::BuildWorldItem()
 {
 	NULLCHECK(StaticMeshComponent);
 
 	const UItemDataAsset* ItemDataAsset = ItemData.GetStaticData();
 	NULLCHECK_LOG(ItemDataAsset, Error, "Failed to initialize static data");
 
-	// Default properties
-	ItemData.InstanceData.Properties = ItemDataAsset->DefaultProperties;
+	ItemData.ResetCache();
 
 	// Visual overrides
 	if (UStaticMesh* Mesh = ItemDataAsset->WorldMesh.LoadSynchronous())
@@ -80,10 +78,20 @@ void AItem::OnStaticDataSet()
 			StaticMeshComponent->SetRelativeTransform(ItemDataAsset->WorldMeshTransform);
 		}
 
+		// Setup mesh native materials
 		const auto Materials = Mesh->GetStaticMaterials();
 		for (int32 i = 0; i < Materials.Num(); i++)
 		{
 			StaticMeshComponent->SetMaterial(0, Materials[i].MaterialInterface);
+		}
+
+		// Setup override materials
+		for (int32 i = 0; i < ItemDataAsset->OverrideMaterials.Num(); i++)
+		{
+			if (ItemDataAsset->OverrideMaterials[i])
+			{
+				StaticMeshComponent->SetMaterial(i, ItemDataAsset->OverrideMaterials[i]);
+			}
 		}
 	}
 }
@@ -91,23 +99,6 @@ void AItem::OnStaticDataSet()
 void AItem::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
-
-	if (HasAuthority() && !HasAnyFlags(RF_ClassDefaultObject))
-	{
-		// Item can be created with ItemData set already or from default
-		if (!ItemData.IsValid() && ItemDefault.IsValid())
-		{
-			// TODO as any AItem has a UItemData, it may be better to create one within constructor rather than a dynamic one
-			FItemDataDefinition DefaultItemDefinition(ItemDefault.GetStaticData(), ItemDefault.InstanceData);
-			FItemData DefaultItemData(MoveTemp(DefaultItemDefinition));
-
-			if (!SetItemData(MoveTemp(DefaultItemData)))
-			{
-				UE_LOG(LogActor, Error, TEXT("Item %s initialization failed"), *GetActorNameOrLabel());
-				Destroy();
-			}
-		}
-	}
 }
 
 void AItem::BeginPlay()
@@ -132,7 +123,7 @@ void AItem::BeginPlay()
 		}
 		else
 		{
-			OnStaticDataSet();
+			BuildWorldItem();
 		}
 	}
 	else if (HasAuthority())
@@ -160,10 +151,9 @@ void AItem::OnConstruction(const FTransform& Transform)
 	Super::OnConstruction(Transform);
 
 	// Initialize ItemDefault
-	if (ItemDefault.IsValid())
+	if (ItemData.IsValid())
 	{
-		ItemData = FItemData(ItemDefault);
-		OnStaticDataSet();
+		BuildWorldItem();
 	}
 	// TODO add an invalid item visuals to highlight the invalid actor
 }
@@ -177,7 +167,7 @@ void AItem::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
 	const FName PropertyName = PropertyChangedEvent.GetPropertyName();
 
 	// Only when the data asset reference changes, so manual edits to Properties aren't overwritten
-	if (MemberName == GET_MEMBER_NAME_CHECKED(AItem, ItemDefault)
+	if (MemberName == GET_MEMBER_NAME_CHECKED(AItem, ItemData)
 		&& PropertyName == GET_MEMBER_NAME_CHECKED(FItemDataDefinition, StaticDataSoftPtr))
 	{
 		CopyDefaultPropertiesFromStaticData();
@@ -186,12 +176,9 @@ void AItem::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
 
 void AItem::CopyDefaultPropertiesFromStaticData()
 {
-	// GetStaticData() caches the loaded asset; the soft pointer may have just changed
-	ItemDefault.ResetCache();
-
-	if (const UItemDataAsset* DataAsset = ItemDefault.GetStaticData())
+	if (const UItemDataAsset* DataAsset = ItemData.GetStaticData())
 	{
-		ItemDefault.InstanceData.Properties = DataAsset->DefaultProperties;
+		ItemData.InstanceData.Properties = DataAsset->DefaultProperties;
 	}
 }
 #endif
@@ -201,7 +188,7 @@ void AItem::OnRep_ItemData(FItemData PrevValue)
 	if (PrevValue.GetStaticData() == nullptr)
 	{
 		// Late client initialization
-		OnStaticDataSet();
+		BuildWorldItem();
 	}
 
 	OnItemDataChanged();

@@ -395,10 +395,13 @@ public:
 	void RelocateItem(UContainerComponent* SourceContainer, int32 Handle, uint32 Amount);
 
 	// Container->World
-	AItem* DropItem(int32 Handle, uint32 Amount);
+	UFUNCTION(BlueprintCallable)
+	AItem* DropItem(int32 Handle, int32 Amount);
 
-	uint32 SpawnItem(const FItemDataDefinition& ItemDataDefinition);
+	UFUNCTION(BlueprintCallable)
+	int32 SpawnItem(const FItemDataDefinition& ItemDataDefinition);
 
+	UFUNCTION(BlueprintCallable)
 	bool DestroyItem(int32 Handle);
 #pragma endregion
 

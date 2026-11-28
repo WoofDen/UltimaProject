@@ -2,7 +2,7 @@
 
 #include "GrainHeartbeatItemProcessor.h"
 
-bool UGrainHeartbeatItemProcessor::HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataLocation& ItemLocation, int64 CurrentTime, int32 TimePassed)
+bool UGrainHeartbeatItemProcessor::HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataVariation& ItemLocation, int64 CurrentTime, int32 TimePassed)
 {
 	if (!Super::HeartbeatInternal_Implementation(ItemData, ItemLocation, CurrentTime, TimePassed))
 	{

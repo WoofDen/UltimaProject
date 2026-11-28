@@ -2,7 +2,8 @@
 
 #pragma once
 
-#include "UltimaProject/GAS/Abilities/GameplayAbility_InteractionBase.h"
+#include "UltimaProject/GAS/Abilities/Items/GameplayAbility_Interaction.h"
+#include "UltimaProject/Items/Containers/ContainerComponent.h"
 #include "GameplayAbility_FillLiquid.generated.h"
 
 USTRUCT(BlueprintType)
@@ -56,20 +57,20 @@ struct TStructOpsTypeTraits<FGameplayAbilityTargetData_FillLiquid> : public TStr
  * - Ensures robust handling of target readiness and interaction flow.
  *
  * Inherits from:
- * - UGameplayAbility_InteractionBase
+ * - UGameplayAbility_Interaction
  */
 UCLASS()
-class ULTIMAPROJECT_API UGameplayAbility_FillLiquid : public UGameplayAbility_InteractionBase
+class ULTIMAPROJECT_API UGameplayAbility_FillLiquid : public UGameplayAbility_Interaction
 {
 	GENERATED_BODY()
 
 	void TryFillFromActor(AActor* SourceActor, float Amount);
 
 protected:
-	// ~UGameplayAbility_InteractionBase
+	// ~UGameplayAbility_Interaction
 	virtual void OnClientDataReady() override;
 	virtual void OnTargetDataReceived(const FGameplayAbilityTargetDataHandle& GameplayAbilityTargetDataHandle, FGameplayTag GameplayTag) override;
-	// ~UGamepalyAbility_InteractionBase end
+	// ~UGamepalyAbility_Interaction end
 
 public:
 	UGameplayAbility_FillLiquid();

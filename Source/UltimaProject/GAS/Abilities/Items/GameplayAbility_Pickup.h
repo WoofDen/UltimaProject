@@ -13,9 +13,6 @@ struct FGameplayAbilityTargetData_PickupOperation : public FGameplayAbilityTarge
 	GENERATED_USTRUCT_BODY()
 
 	UPROPERTY(BlueprintReadWrite)
-	TWeakObjectPtr<AItem> SourceItem;
-
-	UPROPERTY(BlueprintReadWrite)
 	TWeakObjectPtr<UContainerComponent> TargetContainer;
 
 	UPROPERTY(BlueprintReadWrite)
@@ -30,9 +27,8 @@ struct FGameplayAbilityTargetData_PickupOperation : public FGameplayAbilityTarge
 
 	bool IsValid() const
 	{
-		return SourceItem.IsValid()
-			&& ItemAmount > 0
-			&& TargetContainer.IsValid();
+		return TargetContainer.IsValid()
+			&& ItemAmount > 0;
 	}
 };
 
@@ -86,4 +82,8 @@ public:
 	                        bool bReplicateEndAbility,
 	                        bool bWasCancelled) override;
 	// ~UGameplayAbility
+
+	// UGameplayAbility_Interaction
+	virtual bool ValidateContextAction(const AUPPlayerController* PC, const struct FItemDataVariation& ItemVariation) const override;
+	// ~UGameplayAbility_Interaction
 };

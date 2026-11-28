@@ -34,14 +34,9 @@ protected:
 	TObjectPtr<UWidgetComponent> HoverWidget;
 
 	// Data object represents current item.
-	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, Replicated, Category="Runtime data",
-		ReplicatedUsing=OnRep_ItemData)
+	UPROPERTY(BlueprintReadOnly, EditAnywhere, Replicated, Category="General",
+		ReplicatedUsing=OnRep_ItemData, meta=(DisplayPriority=100))
 	FItemData ItemData = FItemData::InvalidItemData;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item settings")
-	FItemDataDefinition ItemDefault;
-
-	virtual void PostInitializeComponents() override;
 
 	UFUNCTION(BlueprintImplementableEvent)
 	void OnItemDataChanged();
@@ -54,6 +49,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void PostInitializeComponents() override;
 	// AActor
 
 #if WITH_EDITOR
@@ -67,7 +63,7 @@ public:
 
 	bool SetItemData(FItemData&& NewData);
 
-	virtual void OnStaticDataSet();
+	virtual void BuildWorldItem();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
@@ -81,7 +77,7 @@ public:
 	}
 
 	const UItemDataAsset* GetItemStaticData() const { return ItemData.GetStaticData(); }
-	const FItemData& GetItemDataConst() const { return ItemData; }
+	const FItemData& GetItemData() const { return ItemData; }
 
 	// IHeartbeatInterface
 	virtual bool Heartbeat_Implementation(int64 CurrentTime, int32 TimePassed) override;

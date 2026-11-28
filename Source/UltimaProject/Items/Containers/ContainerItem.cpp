@@ -76,6 +76,7 @@ void UContainerItem::SetItem(const FContainerItemData& Item)
 {
 	CurrentItem = Item.GetItemData().GetDataDefinition();
 	ContainerItemHandle = Item.GetHandle();
+	ContainerComponent = Item.GetContainerComponent();
 
 	if (ItemIcon)
 	{

@@ -326,7 +326,7 @@ float UContainerComponent::GetInteractionRadius() const
 	// TODO doesn't handle character and non-item cases
 	if (AItem* ItemOwner = GetOwner<AItem>())
 	{
-		if (const UItemDataAsset* ItemData = ItemOwner->GetItemDataConst().GetStaticData())
+		if (const UItemDataAsset* ItemData = ItemOwner->GetItemData().GetStaticData())
 		{
 			return ItemData->InteractionRadius;
 		};
@@ -574,7 +574,9 @@ FItemTransactionResult UContainerComponent::MoveItem(UContainerComponent* Source
 	ensureAlways(SourceItem.GetAmount() > 0);
 
 	// Trying to put what's left
-	while (GetSlotsAvailable() > 0 && AmountToMove - Result.MovedAmount > 0)
+	while (GetSlotsAvailable() > 0 
+		&& AmountToMove - Result.MovedAmount > 0
+		&& SourceItem.GetAmount() > 0)
 	{
 		// Create a NEW item
 		const int32 NewItemAmount = FMath::Min3(
@@ -663,7 +665,6 @@ FItemTransactionResult UContainerComponent::MoveItem(int32 ContainerItemHandle,
 		// Remove item from the container. In case of succeed it will be destroyed
 		if (!RemoveItem(SourceItem))
 		{
-			Result.SourceRecordsRemoved++;
 			return InvalidItemTransactionResult;
 		}
 	}
@@ -1093,7 +1094,7 @@ void UContainerComponent::RelocateItem(UContainerComponent* SourceContainer, int
 	MoveItem(SourceContainer, Handle, Amount);
 }
 
-AItem* UContainerComponent::DropItem(int32 Handle, uint32 Amount)
+AItem* UContainerComponent::DropItem(int32 Handle, int32 Amount)
 {
 	check(GetOwner() && GetOwner()->HasAuthority());
 
@@ -1103,7 +1104,7 @@ AItem* UContainerComponent::DropItem(int32 Handle, uint32 Amount)
 	return Result;
 }
 
-uint32 UContainerComponent::SpawnItem(const FItemDataDefinition& ItemDataDefinition)
+int32 UContainerComponent::SpawnItem(const FItemDataDefinition& ItemDataDefinition)
 {
 	check(GetOwner() && GetOwner()->HasAuthority());
 

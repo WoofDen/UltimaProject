@@ -4,6 +4,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/AssetManager.h"
+#include "UltimaProject/Common/Globals.h"
 #include "UltimaProject/Common/InputHelpersFunctionLibrary.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Items/ActionProcessors/ContextActionHandler.h"
@@ -101,7 +102,7 @@ void UTargetManagerSubsystem::RunTargetingScheme()
 {
 	if (!CurrentScheme.IsValidIndex(CurrentSchemeIndex))
 	{
-		OnTargetDataReady.ExecuteIfBound();
+		OnTargetReady();
 		return;
 	}
 
@@ -153,7 +154,7 @@ void UTargetManagerSubsystem::OnTargetConfirmed(AActor* Actor)
 {
 	if (!CurrentScheme.IsValidIndex(CurrentSchemeIndex))
 	{
-		OnTargetDataReady.ExecuteIfBound();
+OnTargetReady();
 		return;
 	}
 
@@ -224,6 +225,12 @@ void UTargetManagerSubsystem::OnTargetCancelled()
 	OnTargetCancel.ExecuteIfBound();
 }
 
+void UTargetManagerSubsystem::OnTargetReady()
+{
+	StopTargeting();
+	OnTargetDataReady.ExecuteIfBound();
+}
+
 void UTargetManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
@@ -235,7 +242,7 @@ void UTargetManagerSubsystem::Deinitialize()
 }
 
 void UTargetManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayerController)
-{
+{ 
 	Super::PlayerControllerChanged(NewPlayerController);
 
 	PlayerController = Cast<AUPPlayerController>(NewPlayerController);
@@ -255,7 +262,7 @@ void UTargetManagerSubsystem::StartTargetingScheme(const TArray<TInstancedStruct
 {
 	if (Scheme.IsEmpty())
 	{
-		OnTargetDataReady.ExecuteIfBound();
+		OnTargetReady();
 		return;
 	}
 

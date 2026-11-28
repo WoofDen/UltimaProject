@@ -9,22 +9,37 @@
 #include "UltimaProject/Items/ActionProcessors/ContextActionHandler.h"
 #include "UltimaProject/Items/Common/ItemData.h"
 
-void UContextActionsWidget::ConstructFromItem(AItem* Item)
+bool UContextActionsWidget::ConstructFromItem(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation)
 {
-	NULLCHECK(Item);
-	NULLCHECK(ActionsPanel);
-	NULLCHECK(ActionWidgetClass);
-	NULLCHECK(WidgetTree);
-	
-	SourceItem = Item;
+	NULLCHECK_RETURN(ActionsPanel, false);
+	NULLCHECK_RETURN(ActionWidgetClass, false);
+	NULLCHECK_RETURN(WidgetTree, false);
 
-	const UItemDataAsset* ItemData = Item->GetItemDataConst().GetStaticData();
+	const UItemDataAsset* ItemData = ItemVariation.GetStaticData();
+	if (!ItemData || ItemData->ContextActions.IsEmpty())
+	{
+		return false;
+	}
 
+	SourceItem = ItemVariation;
 	ActionsPanel->ClearChildren();
 
 	// Construct menu
+	bool bHasAvailableOptions = false;
 	for (const FItemContextAction& ContextAction : ItemData->ContextActions)
 	{
+		if (!IsValid(ContextAction.ContextActionHandlerClass))
+		{
+			continue;
+		}
+
+		UContextActionHandler* HandlerCDO = ContextAction.ContextActionHandlerClass->GetDefaultObject<UContextActionHandler>();
+
+		if (!HandlerCDO || !HandlerCDO->IsAvailable(PC, ItemVariation))
+		{
+			continue;
+		}
+
 		UContextActionRow* Entry = WidgetTree->ConstructWidget<UContextActionRow>(ActionWidgetClass);
 		if (ensureAlways(Entry))
 		{
@@ -32,8 +47,12 @@ void UContextActionsWidget::ConstructFromItem(AItem* Item)
 			Entry->ActionsMenuOwner = this;
 			Entry->ConstructFromContextAction(ContextAction);
 			ActionsPanel->AddChild(Entry);
+
+			bHasAvailableOptions = true;
 		}
 	}
+
+	return bHasAvailableOptions;
 }
 
 void UContextActionsWidget::NativePreConstruct()

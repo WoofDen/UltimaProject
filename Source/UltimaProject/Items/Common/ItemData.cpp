@@ -2,6 +2,54 @@
 
 #include "ItemData.h"
 #include "Item.h"
+#include "UltimaProject/Items/Containers/ContainerComponent.h"
+
+FItemDataVariation::FItemDataVariation(AItem* WorldItem)
+{
+	Item = WorldItem;
+}
+
+FItemDataVariation::FItemDataVariation(UContainerComponent* InContainerComponent, int32 InContainerItemHandle)
+{
+	ContainerComponent = InContainerComponent;
+	ContainerItemHandle = InContainerItemHandle;
+}
+
+const UItemDataAsset* FItemDataVariation::GetStaticData() const
+{
+	if (Item.IsValid())
+	{
+		return Item.Get()->GetItemStaticData();
+	}
+
+	if (ContainerComponent.IsValid())
+	{
+		if (const FContainerItemData& ContainerItem = ContainerComponent->GetItem(ContainerItemHandle); ContainerItem.IsValid())
+		{
+			return ContainerItem.GetItemData().GetStaticData();
+		}
+	}
+
+	return nullptr;
+}
+
+const FItemData& FItemDataVariation::GetItemData() const
+{
+	if (Item.IsValid())
+	{
+		return Item.Get()->GetItemData();
+	}
+
+	if (ContainerComponent.IsValid())
+	{
+		if (const FContainerItemData& ContainerItem = ContainerComponent->GetItem(ContainerItemHandle); ContainerItem.IsValid())
+		{
+			return ContainerItem.GetItemData();
+		}
+	}
+
+	return FItemData::InvalidItemData;
+}
 
 FItemInstanceData::FItemInstanceData()
 {
@@ -174,6 +222,11 @@ void FItemData::LoadStaticData()
 	StaticData = StaticDataSoftPtr.LoadSynchronous();
 }
 
+void FItemData::ResetCache()
+{
+	StaticData = nullptr;
+}
+
 const FItemInstanceData& FItemData::GetInstanceData() const
 {
 	return InstanceData;
@@ -277,7 +330,11 @@ uint32 FItemData::ModifyAmount(const int32 Value)
 	if (Value != 0)
 	{
 		const int32 NewAmount = InstanceData.Amount + Value;
-		InstanceData.Amount = FMath::Min(GetStaticData()->MaxAmountPerStack, FMath::Max(0, NewAmount));
+
+		// Do not clamp to MaxAmountPerStack when changing an existing stack ( might be bigger )
+		InstanceData.Amount = Value < 0
+			                      ? FMath::Max(0, NewAmount)
+			                      : NewAmount;
 
 		// MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, InstanceData, this);
 	}

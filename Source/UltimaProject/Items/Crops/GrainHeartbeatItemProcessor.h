@@ -16,6 +16,6 @@ class ULTIMAPROJECT_API UGrainHeartbeatItemProcessor : public UHeartbeatItemProc
 	float GerminationPerMinute = 50.f;
 
 	// UHeartbeatItemProcessor
-	virtual bool HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataLocation& ItemLocation, int64 CurrentTime, int32 TimePassed) override;
+	virtual bool HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataVariation& ItemLocation, int64 CurrentTime, int32 TimePassed) override;
 	// ~UHeartbeatItemProcessor
 };

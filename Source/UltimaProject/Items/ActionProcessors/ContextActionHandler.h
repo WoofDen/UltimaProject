@@ -17,10 +17,8 @@ class ULTIMAPROJECT_API UContextActionHandler : public UObject
 	GENERATED_BODY()
 
 public:
-	static bool HandleActionFromCDO(AUPPlayerController* PC, TSubclassOf<UContextActionHandler> HandlerClass, AItem* Item);
+	static bool HandleActionFromCDO(AUPPlayerController* PC, TSubclassOf<UContextActionHandler> HandlerClass, const FItemDataVariation& ItemVariation);
 
-	virtual bool HandleAction(AUPPlayerController* PC, AItem* Item);
-	virtual bool HandleAction(AUPPlayerController* PC, FContainerItemData& ItemData);
-
-	virtual bool IsAvailable(AUPPlayerController* PC, AItem* Item);
+	virtual bool HandleAction(AUPPlayerController* PC, const FItemDataVariation& ItemVariation);
+	virtual bool IsAvailable(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation);
 };

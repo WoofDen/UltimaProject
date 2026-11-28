@@ -365,14 +365,19 @@ void AUPPlayerController::HandleDropAction(UContainerComponent* SourceContainer,
 	NULLCHECK(ASC);
 	ensureAlways(IsValid(ASC));
 
+	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
+	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer->GetOriginContainer(), ContainerItemHandle);
+
 	FGameplayAbilityTargetData_DropOperation* DropDataPtr = new FGameplayAbilityTargetData_DropOperation();
 	DropDataPtr->ItemAmount = ItemAmount;
-	DropDataPtr->SourceContainer = SourceContainer->GetOriginContainer();
-	DropDataPtr->ContainerItemHandle = ContainerItemHandle;
+
+	FGameplayAbilityTargetDataHandle Handle;
+	Handle.Add(InteractDataPtr);
+	Handle.Add(DropDataPtr);
 
 	FGameplayEventData EventData;
 	EventData.Instigator = this;
-	EventData.TargetData = FGameplayAbilityTargetDataHandle(DropDataPtr);
+	EventData.TargetData = Handle;
 
 	// All validation will be provided by ability itself
 	ASC->HandleGameplayEvent(TAG_Ability_Container_Drop, &EventData);
@@ -388,14 +393,20 @@ void AUPPlayerController::HandlePickupAction(AItem* SourceItem,
 	UUPAbilitySystemComponent* ASC = GetAbilitySystemComponent();
 	NULLCHECK(ASC);
 
+	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
+	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceItem);
+
 	FGameplayAbilityTargetData_PickupOperation* PickupDataPtr = new FGameplayAbilityTargetData_PickupOperation();
 	PickupDataPtr->ItemAmount = ItemAmount;
-	PickupDataPtr->SourceItem = SourceItem;
 	PickupDataPtr->TargetContainer = TargetContainer->GetOriginContainer();
+
+	FGameplayAbilityTargetDataHandle Handle;
+	Handle.Add(InteractDataPtr);
+	Handle.Add(PickupDataPtr);
 
 	FGameplayEventData EventData;
 	EventData.Instigator = this;
-	EventData.TargetData = FGameplayAbilityTargetDataHandle(PickupDataPtr);
+	EventData.TargetData = Handle;
 
 	ASC->HandleGameplayEvent(TAG_Ability_Container_Pickup.GetTag(), &EventData);
 }
@@ -405,6 +416,8 @@ void AUPPlayerController::HandleUseItem()
 	AItem* CursorItem = Cast<AItem>(UInputHelpersFunctionLibrary::GetActorUnderCursor(this, ECC_InteractableChannel));
 	NULLCHECK(CursorItem);
 
+	FItemDataVariation DataVariation(CursorItem);
+
 	if (const UItemDataAsset* ItemStaticData = CursorItem->GetItemStaticData(); ensureAlways(ItemStaticData))
 	{
 		// Activate the first context action if present
@@ -413,7 +426,7 @@ void AUPPlayerController::HandleUseItem()
 			UContextActionHandler::HandleActionFromCDO(
 				this,
 				ItemStaticData->ContextActions[0].ContextActionHandlerClass,
-				CursorItem
+				DataVariation
 			);
 		}
 		else
@@ -426,9 +439,6 @@ void AUPPlayerController::HandleUseItem()
 
 void AUPPlayerController::HandleCallContextMenu()
 {
-	AItem* CursorItem = Cast<AItem>(UInputHelpersFunctionLibrary::GetActorUnderCursor(this, ECC_InteractableChannel));
-	NULLCHECK(CursorItem);
-
 	NULLCHECK_LOG(GameplayHUDWidgetInstance, Error, "PC Invalid HUD value");
 	GameplayHUDWidgetInstance->ToggleContextMenu(this);
 }
@@ -482,16 +492,21 @@ void AUPPlayerController::HandleRelocateItem(UContainerComponent* SourceContaine
 
 	UUPAbilitySystemComponent* ASC = GetAbilitySystemComponent();
 	NULLCHECK(ASC);
+	
+	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
+	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer->GetOriginContainer(), ContainerItemHandle);
 
-	FGameplayAbilityTargetData_RelocateOperation* SourceDataPtr = new FGameplayAbilityTargetData_RelocateOperation();
-	SourceDataPtr->ItemAmount = ItemAmount;
-	SourceDataPtr->ItemHandle = ContainerItemHandle;
-	SourceDataPtr->SourceContainer = SourceContainer->GetOriginContainer();
-	SourceDataPtr->TargetContainer = TargetContainer->GetOriginContainer();
+	FGameplayAbilityTargetData_RelocateOperation* RelocateDataPtr = new FGameplayAbilityTargetData_RelocateOperation();
+	RelocateDataPtr->ItemAmount = ItemAmount;
+	RelocateDataPtr->TargetContainer = TargetContainer->GetOriginContainer();
+	
+	FGameplayAbilityTargetDataHandle Handle;
+	Handle.Add(InteractDataPtr);
+	Handle.Add(RelocateDataPtr);
 
 	FGameplayEventData EventData;
 	EventData.Instigator = this;
-	EventData.TargetData = FGameplayAbilityTargetDataHandle(SourceDataPtr);
+	EventData.TargetData = Handle;
 
 	ASC->HandleGameplayEvent(TAG_Ability_Container_Relocate.GetTag(), &EventData);
 }
@@ -499,6 +514,7 @@ void AUPPlayerController::HandleRelocateItem(UContainerComponent* SourceContaine
 UUPAbilitySystemComponent* AUPPlayerController::GetAbilitySystemComponent() const
 {
 	// TODO could be cached
+	// Get ASC from PlayerState
 	APawn* ControlledPawn = GetPawn();
 	const IAbilitySystemInterface* ASI = Cast<IAbilitySystemInterface>(GetPlayerState<APlayerState>());
 

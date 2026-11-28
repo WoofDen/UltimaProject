@@ -2,10 +2,11 @@
 
 #include "HeartbeatItemProcessor.h"
 #include "UltimaProject/Common/Macro.h"
+#include "UltimaProject/Items/Common/ItemsFunctionLibrary.h"
 
-TMap<const UClass*, UHeartbeatItemProcessor*> UHeartbeatItemProcessor::InstancePool;
+TMap<const UClass*, TStrongObjectPtr<UHeartbeatItemProcessor>> UHeartbeatItemProcessor::InstancePool;
 
-bool UHeartbeatItemProcessor::HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataLocation& ItemDataLocation, int64 CurrentTime, int32 TimePassed)
+bool UHeartbeatItemProcessor::HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataVariation& ItemDataLocation, int64 CurrentTime, int32 TimePassed)
 {
 	bool bChanged = false;
 
@@ -54,7 +55,7 @@ float UHeartbeatItemProcessor::CalculateTemperature(float EnvironmentTemperature
 	return FMath::Lerp(ItemTemperature, EnvironmentTemperature, Alpha);
 }
 
-bool UHeartbeatItemProcessor::ProcessTemperature(FItemData& ItemData, const FItemDataLocation& ItemDataLocation, int32 TimePassed)
+bool UHeartbeatItemProcessor::ProcessTemperature(FItemData& ItemData, const FItemDataVariation& ItemDataLocation, int32 TimePassed)
 {
 	// Temperature
 	const float CurrentTemperature = ItemData.GetNumericProp(EItemNumericProperty::Temperature);
@@ -64,9 +65,12 @@ bool UHeartbeatItemProcessor::ProcessTemperature(FItemData& ItemData, const FIte
 	return true;
 }
 
-bool UHeartbeatItemProcessor::ProcessHumidity(FItemData& ItemData, const FItemDataLocation& ItemLocation, int32 TimePassed)
+bool UHeartbeatItemProcessor::ProcessHumidity(FItemData& ItemData, const FItemDataVariation& ItemLocation, int32 TimePassed)
 {
 	const float CurrentHumidityLevel = ItemData.GetNumericProp(EItemNumericProperty::Humidity);
+	
+	float MinHumidity, MaxHumidity;
+	UItemsFunctionLibrary::GetPropRange(ItemData, EItemNumericProperty::Humidity, MinHumidity, MaxHumidity);
 
 	// Humidity grows if there is a liquid
 	// Even with Humidity 1.0f the liquid will be consumed to sustain this level
@@ -83,8 +87,8 @@ bool UHeartbeatItemProcessor::ProcessHumidity(FItemData& ItemData, const FItemDa
 		{
 			const float SoakResult = SoakAmountReal / SoakCapacity;
 			const float HumidityDelta = HumidityGrowRate * SoakResult * TimePassed;
-			const float HumidityNewValue = FMath::Clamp(CurrentHumidityLevel + HumidityDelta, 0, 1.f);
-
+			const float HumidityNewValue = FMath::Clamp(CurrentHumidityLevel + HumidityDelta, MinHumidity, MaxHumidity);
+			
 			ItemData.SetNumericProp(EItemNumericProperty::Humidity, HumidityNewValue);
 
 			return true;
@@ -111,7 +115,7 @@ bool UHeartbeatItemProcessor::ProcessHeartbeat(AItem* WorldItem, int64 CurrentTi
 {
 	NULLCHECK_RETURN(WorldItem, false);
 
-	FItemDataLocation ItemLocation;
+	FItemDataVariation ItemLocation;
 	ItemLocation.Item = WorldItem;
 
 	FItemData& ItemData = WorldItem->GetItemDataMutable();
@@ -120,7 +124,7 @@ bool UHeartbeatItemProcessor::ProcessHeartbeat(AItem* WorldItem, int64 CurrentTi
 
 bool UHeartbeatItemProcessor::ProcessHeartbeat(FContainerItemData& ItemData, int64 CurrentTime, int32 TimePassed)
 {
-	FItemDataLocation ItemLocation;
+	FItemDataVariation ItemLocation;
 	ItemLocation.ContainerComponent = ItemData.GetContainerComponent();
 	ItemLocation.ContainerItemHandle = ItemData.GetHandle();
 
@@ -133,8 +137,8 @@ UHeartbeatItemProcessor* UHeartbeatItemProcessor::GetInstance(const UClass* Inst
 
 	if (InstancePool.Contains(InstanceClass))
 	{
-		ensureAlways(IsValid(InstancePool[InstanceClass]));
-		return InstancePool[InstanceClass];
+		ensureAlways(InstancePool[InstanceClass].IsValid());
+		return InstancePool[InstanceClass].Get();
 	}
 
 	if (!bCreateIfMissing)
@@ -151,6 +155,6 @@ UHeartbeatItemProcessor* UHeartbeatItemProcessor::GetInstance(const UClass* Inst
 
 	NULLCHECK_RETURN(InstanceClass, nullptr);
 
-	InstancePool.Add(InstanceClass, NewInstance);
+	InstancePool.Add(InstanceClass, TStrongObjectPtr(NewInstance));
 	return NewInstance;
 }

@@ -10,9 +10,7 @@ bool FGameplayAbilityTargetData_DropOperation::NetSerialize(FArchive& Ar, class 
 	int32 Version = 0;
 	Ar << Version;
 
-	Ar << SourceContainer;
 	Ar << ItemAmount;
-	Ar << ContainerItemHandle;
 
 	return true;
 }
@@ -24,12 +22,15 @@ bool UGameplayAbility_Drop::CanPerformDrop() const
 		return false;
 	}
 
-	IContainerOwnerInterface* ContainerOwnerInterface = Data.SourceContainer->GetOwnerInterface();
+	UContainerComponent* SourceContainer = InteractionTargetData.ItemDataVariation.ContainerComponent.Get();
+	NULLCHECK_RETURN(SourceContainer, false);
+
+	IContainerOwnerInterface* ContainerOwnerInterface = SourceContainer->GetOwnerInterface();
 	NULLCHECK_RETURN(ContainerOwnerInterface, false);
 
 	const AUPPlayerController* PC = Cast<AUPPlayerController>(GetActorInfo().PlayerController);
 
-	if (!Data.SourceContainer->IsAccessible(PC))
+	if (!SourceContainer->IsAccessible(PC))
 	{
 		return false;
 	}
@@ -55,7 +56,7 @@ void UGameplayAbility_Drop::PreActivate(const FGameplayAbilitySpecHandle Handle,
                                         const FGameplayEventData* TriggerEventData)
 {
 	const FGameplayAbilityTargetData_DropOperation* DropData = static_cast<const
-		FGameplayAbilityTargetData_DropOperation*>(TriggerEventData->TargetData.Get(0));
+		FGameplayAbilityTargetData_DropOperation*>(TriggerEventData->TargetData.Get(1));
 
 	if (DropData == nullptr || !DropData->IsValid() || IsActive())
 	{
@@ -83,6 +84,11 @@ void UGameplayAbility_Drop::ActivateAbility(const FGameplayAbilitySpecHandle Han
 	// Wait for interaction finish
 }
 
+bool UGameplayAbility_Drop::ValidateContextAction(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation) const
+{
+	return !ItemVariation.IsWorldItem();
+}
+
 void UGameplayAbility_Drop::OnInteractionFinished()
 {
 	Super::OnInteractionFinished();
@@ -94,7 +100,13 @@ void UGameplayAbility_Drop::OnInteractionFinished()
 		return;
 	}
 
-	Data.SourceContainer->DropItem(Data.ContainerItemHandle, Data.ItemAmount);
+	UContainerComponent* SourceContainer = InteractionTargetData.ItemDataVariation.ContainerComponent.Get();
+	NULLCHECK(SourceContainer);
+
+	SourceContainer->DropItem(
+		InteractionTargetData.ItemDataVariation.ContainerItemHandle,
+		Data.ItemAmount
+	);
 
 	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), true, false);
 }

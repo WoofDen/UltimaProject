@@ -108,6 +108,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UContextActionsWidget> ContextActionWidgetClass;
 
+	FItemDataVariation GetItemUnderCursor(const AUPPlayerController* PC) const;
 public:
 	void ResetContextMenu();
 	void ToggleContextMenu(const AUPPlayerController* PC);

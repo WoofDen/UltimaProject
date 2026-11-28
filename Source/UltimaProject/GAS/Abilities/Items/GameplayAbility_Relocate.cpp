@@ -7,10 +7,8 @@
 
 bool FGameplayAbilityTargetData_RelocateOperation::NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
 {
-	Ar << SourceContainer;
 	Ar << TargetContainer;
 	Ar << ItemAmount;
-	Ar << ItemHandle;
 
 	return true;
 }
@@ -24,9 +22,13 @@ bool UGameplayAbility_Relocate::CanPerformRelocate()
 
 	AUPPlayerController* PC = Cast<AUPPlayerController>(GetActorInfo().PlayerController);
 	NULLCHECK_RETURN(PC, false);
+	
+	UContainerComponent* SourceContainer = InteractionTargetData.ItemDataVariation.ContainerComponent.Get();
+	NULLCHECK_RETURN(SourceContainer, false);
 
-	const bool bTargetContainerAccessible=  Data.TargetContainer->IsAccessible(PC);
-	const bool bSourceContainerAccessible=  Data.SourceContainer->IsAccessible(PC);
+	const bool bTargetContainerAccessible = Data.TargetContainer->IsAccessible(PC);
+	const bool bSourceContainerAccessible = SourceContainer->IsAccessible(PC);
+	
 	if (!bTargetContainerAccessible || !bSourceContainerAccessible)
 	{
 		return false;
@@ -61,7 +63,7 @@ void UGameplayAbility_Relocate::PreActivate(const FGameplayAbilitySpecHandle Han
 	Super::PreActivate(Handle, ActorInfo, ActivationInfo, OnGameplayAbilityEndedDelegate, TriggerEventData);
 
 	const FGameplayAbilityTargetData_RelocateOperation* DropData = static_cast<const
-		FGameplayAbilityTargetData_RelocateOperation*>(TriggerEventData->TargetData.Get(0));
+		FGameplayAbilityTargetData_RelocateOperation*>(TriggerEventData->TargetData.Get(1));
 
 	if (DropData == nullptr || !DropData->IsValid())
 	{
@@ -77,6 +79,11 @@ void UGameplayAbility_Relocate::PreActivate(const FGameplayAbilitySpecHandle Han
 	}
 }
 
+bool UGameplayAbility_Relocate::ValidateContextAction(const AUPPlayerController* PC, const struct FItemDataVariation& ItemVariation) const
+{
+	return !ItemVariation.IsWorldItem();
+}
+
 void UGameplayAbility_Relocate::OnInteractionFinished()
 {
 	// Server only
@@ -89,7 +96,11 @@ void UGameplayAbility_Relocate::OnInteractionFinished()
 		return;
 	}
 
-	Data.TargetContainer->RelocateItem(Data.SourceContainer.Get(), Data.ItemHandle, Data.ItemAmount);
+	Data.TargetContainer->RelocateItem(
+		InteractionTargetData.ItemDataVariation.ContainerComponent.Get(),
+		InteractionTargetData.ItemDataVariation.ContainerItemHandle,
+		Data.ItemAmount
+	);
 
 	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), true, false);
 }

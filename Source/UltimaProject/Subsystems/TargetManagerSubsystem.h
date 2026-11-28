@@ -67,6 +67,7 @@ class ULTIMAPROJECT_API UTargetManagerSubsystem : public ULocalPlayerSubsystem
 	void OnTargetConfirmed(AActor* Actor);
 	void OnTargetInvalid();
 	void OnTargetCancelled();
+	void OnTargetReady();
 
 public:
 	DECLARE_DELEGATE(FOnTargetDataReady);

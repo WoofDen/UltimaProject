@@ -28,7 +28,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UContextActionRow> ActionWidgetClass;
 
-	TWeakObjectPtr<AItem> SourceItem;
+	FItemDataVariation SourceItem;
 
 public:
 	// UUserWidget
@@ -36,11 +36,11 @@ public:
 	// ~UUserWidget
 
 	// Construct a context menu from a world item
-	void ConstructFromItem(AItem* Item);
+	bool ConstructFromItem(const class AUPPlayerController* PC, const FItemDataVariation& ItemVariation);
 	
-	AItem* GetSourceItem() const
+	const FItemDataVariation& GetSourceItem() const
 	{
-		return SourceItem.Get();
+		return SourceItem;
 	}
 
 };

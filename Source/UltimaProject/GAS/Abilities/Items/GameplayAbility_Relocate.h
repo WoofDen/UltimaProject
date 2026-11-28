@@ -11,11 +11,7 @@ struct FGameplayAbilityTargetData_RelocateOperation : public FGameplayAbilityTar
 {
 	GENERATED_USTRUCT_BODY()
 
-	TWeakObjectPtr<UContainerComponent> SourceContainer;
-
 	TWeakObjectPtr<UContainerComponent> TargetContainer;
-
-	uint32 ItemHandle = FContainerItemData::InvalidHandle;
 
 	int32 ItemAmount = 0;
 
@@ -28,10 +24,8 @@ struct FGameplayAbilityTargetData_RelocateOperation : public FGameplayAbilityTar
 
 	bool IsValid() const
 	{
-		return ItemHandle != FContainerItemData::InvalidHandle
-			&& ItemAmount > 0
-			&& TargetContainer.IsValid()
-			&& SourceContainer.IsValid();
+		return ItemAmount > 0
+			&& TargetContainer.IsValid();
 	}
 };
 
@@ -69,7 +63,13 @@ public:
 	                         FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate,
 	                         const FGameplayEventData* TriggerEventData = nullptr) override;
 	// ~UGameplayAbility
+	
+	
+	// UGameplayAbility_Interaction
+	virtual bool ValidateContextAction(const AUPPlayerController* PC, const struct FItemDataVariation& ItemVariation) const override;
+	// ~UGameplayAbility_Interaction
 
+protected:
 	// UGameplayAbility_Interaction
 	virtual void OnInteractionFinished() override;
 	// ~UGameplayAbility_Interaction

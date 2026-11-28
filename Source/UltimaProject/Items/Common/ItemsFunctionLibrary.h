@@ -2,12 +2,25 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
 #include "ItemData.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "ItemsFunctionLibrary.generated.h"
 
 struct FItemData;
+
+UENUM(BlueprintType)
+enum class EItemPropCompareFunction : uint8
+{
+	Equals,
+	NotEquals,
+	
+	LessThan,
+	LessThanOrEqual,
+	
+	GreaterThan,
+	GreaterThanOrEqual
+};
+
 /**
  * 
  */
@@ -25,4 +38,14 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	static void AddItemProp(UPARAM(ref) FItemData& ItemData, EItemNumericProperty Property, float Value);
+	
+	UFUNCTION(BlueprintPure)
+	static bool TestItemProp(UPARAM(ref) FItemData& ItemData, EItemNumericProperty Property, EItemPropCompareFunction CompareFunction, float Value);
+	
+	UFUNCTION(BlueprintPure)
+	static bool TestItemPropBetween(UPARAM(ref) FItemData& ItemData, EItemNumericProperty Property, float From, float To, bool bInclusive = true);
+	
+	UFUNCTION(BlueprintPure)
+	static void GetPropRange(UPARAM(ref) const FItemData& ItemData, EItemNumericProperty Property, float& Min, float& Max);
+	
 };

@@ -7,18 +7,12 @@
 #include "GameplayAbility_Drop.generated.h"
 
 USTRUCT(BlueprintType)
-struct FGameplayAbilityTargetData_DropOperation : public FGameplayAbilityTargetData
+struct FGameplayAbilityTargetData_DropOperation : public FGameplayAbilityTargetData_Interaction
 {
 	GENERATED_USTRUCT_BODY()
 
 	UPROPERTY(BlueprintReadWrite)
-	int32 ContainerItemHandle = FContainerItemData::InvalidHandle;
-
-	UPROPERTY(BlueprintReadWrite)
 	int32 ItemAmount = 0;
-
-	UPROPERTY(BlueprintReadWrite)
-	TWeakObjectPtr<UContainerComponent> SourceContainer;
 
 	bool NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess);
 
@@ -29,9 +23,7 @@ struct FGameplayAbilityTargetData_DropOperation : public FGameplayAbilityTargetD
 
 	bool IsValid() const
 	{
-		return ContainerItemHandle != FContainerItemData::InvalidHandle
-			&& ItemAmount > 0
-			&& SourceContainer.IsValid();
+		return ItemAmount > 0;
 	}
 };
 
@@ -55,20 +47,10 @@ class ULTIMAPROJECT_API UGameplayAbility_Drop : public UGameplayAbility_Interact
 {
 	GENERATED_BODY()
 
-	UPROPERTY()
-	FGameplayAbilityTargetData_DropOperation Data;
-
-	bool CanPerformDrop() const;
-
 public:
 	UGameplayAbility_Drop();
 
 	// UGameplayAbility
-	virtual void PreActivate(const FGameplayAbilitySpecHandle Handle,
-	                         const FGameplayAbilityActorInfo* ActorInfo,
-	                         const FGameplayAbilityActivationInfo ActivationInfo,
-	                         FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate,
-	                         const FGameplayEventData* TriggerEventData = nullptr) override;
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	                             const FGameplayAbilityActorInfo* ActorInfo,
 	                             const FGameplayAbilityActivationInfo ActivationInfo,
@@ -76,6 +58,25 @@ public:
 	// ~UGameplayAbility
 
 	// UGameplayAbility_Interaction
+	virtual bool ValidateContextAction(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation) const override;
+	// ~UGameplayAbility_Interaction
+
+protected:
+	// UGameplayAbility
+	virtual void PreActivate(const FGameplayAbilitySpecHandle Handle,
+	                         const FGameplayAbilityActorInfo* ActorInfo,
+	                         const FGameplayAbilityActivationInfo ActivationInfo,
+	                         FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate,
+	                         const FGameplayEventData* TriggerEventData = nullptr) override;
+	// ~UGameplayAbility
+
+	// UGameplayAbility_Interaction
 	virtual void OnInteractionFinished() override;
 	// ~UGameplayAbility_Interaction
+
+private:
+	UPROPERTY()
+	FGameplayAbilityTargetData_DropOperation Data;
+
+	bool CanPerformDrop() const;
 };

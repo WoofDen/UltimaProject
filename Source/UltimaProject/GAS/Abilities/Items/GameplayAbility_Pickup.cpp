@@ -13,7 +13,6 @@
 bool FGameplayAbilityTargetData_PickupOperation::NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
 {
 	Ar << ItemAmount;
-	Ar << SourceItem;
 	Ar << TargetContainer;
 
 	return true;
@@ -25,8 +24,11 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	{
 		return false;
 	}
-	
-	if (const UItemDataAsset* StaticData = Data.SourceItem->GetItemStaticData())
+
+	AItem* Item = InteractionTargetData.ItemDataVariation.Item.Get();
+	NULLCHECK_RETURN(Item, false);
+
+	if (const UItemDataAsset* StaticData = Item->GetItemStaticData())
 	{
 		if (!StaticData->bPickable)
 		{
@@ -49,7 +51,7 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	}
 
 	// Distance check
-	float Distance = (GetActorInfo().AvatarActor->GetActorLocation() - Data.SourceItem->GetActorLocation()).Length();
+	float Distance = (GetActorInfo().AvatarActor->GetActorLocation() - Item->GetActorLocation()).Length();
 	if (Distance > GetInteractionRadius())
 	{
 		UGameplayHUDWidget::GameLog(PC, TEXT("Too far"), false, UP::LogStyle::Warning);
@@ -57,9 +59,9 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	}
 
 	// If item itself is a container, do not allow pickup unless its empty
-	if (Data.SourceItem->Implements<UContainerOwnerInterface>())
+	if (Item->Implements<UContainerOwnerInterface>())
 	{
-		if (UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(Data.SourceItem.Get()))
+		if (UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(Item))
 		{
 			if (!ContainerComponent->IsEmpty())
 			{
@@ -76,9 +78,11 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 void UGameplayAbility_Pickup::PickupItemInternal()
 {
 	check(K2_HasAuthority()); // Server only
-	NULLCHECK_SP(Data.SourceItem);
 
-	Data.TargetContainer->StoreItem(Data.SourceItem.Get(), Data.ItemAmount);
+	Data.TargetContainer->StoreItem(
+		InteractionTargetData.ItemDataVariation.Item.Get(),
+		Data.ItemAmount
+	);
 
 	// Regardless of the result, end the ability
 	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), true, false);
@@ -102,9 +106,9 @@ void UGameplayAbility_Pickup::OnInteractionFinished()
 
 float UGameplayAbility_Pickup::GetInteractionRadius() const
 {
-	if (Data.TargetContainer.IsValid())
+	if (UContainerComponent* ContainerComponent = InteractionTargetData.ItemDataVariation.ContainerComponent.Get())
 	{
-		return Data.TargetContainer->GetInteractionRadius();
+		return ContainerComponent->GetInteractionRadius();
 	}
 
 	return Super::GetInteractionRadius();
@@ -134,7 +138,7 @@ void UGameplayAbility_Pickup::PreActivate(const FGameplayAbilitySpecHandle Handl
 	}
 
 	const FGameplayAbilityTargetData_PickupOperation* DropData = static_cast<const
-		FGameplayAbilityTargetData_PickupOperation*>(TriggerEventData->TargetData.Get(0));
+		FGameplayAbilityTargetData_PickupOperation*>(TriggerEventData->TargetData.Get(1));
 
 	if (DropData == nullptr || !DropData->IsValid())
 	{
@@ -178,4 +182,9 @@ void UGameplayAbility_Pickup::EndAbility(const FGameplayAbilitySpecHandle Handle
 			GetCurrentActivationInfo().GetActivationPredictionKey()
 		).RemoveAll(this);
 	}
+}
+
+bool UGameplayAbility_Pickup::ValidateContextAction(const AUPPlayerController* PC, const struct FItemDataVariation& ItemVariation) const
+{
+	return ItemVariation.IsWorldItem();
 }

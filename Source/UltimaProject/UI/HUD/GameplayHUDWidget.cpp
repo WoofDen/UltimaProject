@@ -7,14 +7,17 @@
 #include "UltimaProject/UI/ContainerWidget.h"
 
 // Engine includes
+#include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/PanelWidget.h"
 #include "Kismet/GameplayStatics.h"
+#include "Slate/SObjectWidget.h"
 #include "UltimaProject/Common/Globals.h"
 #include "UltimaProject/Common/InputHelpersFunctionLibrary.h"
 #include "UltimaProject/Framework/UPPlayerController.h"
 #include "UltimaProject/Items/ActionProcessors/ContextActionHandler.h"
+#include "UltimaProject/Items/Containers/ContainerItem.h"
 #include "UltimaProject/UI/GameLogWidget.h"
 #include "UltimaProject/UI/ContextActions/ContextActionsWidget.h"
 
@@ -56,12 +59,12 @@ void UGameplayHUDWidget::UpdateContextMenu()
 	NULLCHECK(PC);
 
 	// MIGHT be null if menu is called from a container item
-	if (const AItem* ContextMenuWorldItem = ContextMenuWidget->GetSourceItem())
+	if (const FItemDataVariation& ItemVariation = ContextMenuWidget->GetSourceItem(); ItemVariation.IsWorldItem())
 	{
 		APawn* Pawn = PC->GetPawn();
 
 		// Close context menu if too far
-		bool bDistanceValid = Pawn && FVector::Distance(ContextMenuWorldItem->GetActorLocation(), Pawn->GetActorLocation()) <= ContextMenuMaxDistanceAlive;
+		bool bDistanceValid = Pawn && FVector::Distance(ItemVariation.Item->GetActorLocation(), Pawn->GetActorLocation()) <= ContextMenuMaxDistanceAlive;
 
 		if (!bDistanceValid)
 		{
@@ -71,7 +74,7 @@ void UGameplayHUDWidget::UpdateContextMenu()
 
 		// Update context menu viewport position if called fron a world item
 		FVector2D ScreenLocation;
-		PC->ProjectWorldLocationToScreen(ContextMenuWorldItem->GetActorLocation(), ScreenLocation);
+		PC->ProjectWorldLocationToScreen(ItemVariation.Item->GetActorLocation(), ScreenLocation);
 
 		ContextMenuWidget->SetPositionInViewport(ScreenLocation);
 	}
@@ -105,6 +108,60 @@ void UGameplayHUDWidget::AddInteractionWidget(UUserWidget* InteractionWidget)
 	}
 }
 
+FItemDataVariation UGameplayHUDWidget::GetItemUnderCursor(const AUPPlayerController* PC) const
+{
+	FItemDataVariation Result;
+
+	// Check for UI first
+	if (!FSlateApplication::IsInitialized())
+	{
+		return Result;
+	}
+
+	const FVector2D CursorPosition = FSlateApplication::Get().GetCursorPos();
+
+	FWidgetPath WidgetPath = FSlateApplication::Get().LocateWindowUnderMouse(
+		CursorPosition,
+		FSlateApplication::Get().GetInteractiveTopLevelWindows(),
+		false
+	);
+
+	// Traverse from deepest widget to the root.
+	for (int32 i = WidgetPath.Widgets.Num() - 1; i >= 0; --i)
+	{
+		const TSharedRef<SWidget>& SlateWidget =
+			WidgetPath.Widgets[i].Widget;
+
+		if (SlateWidget->GetType() == FName("SObjectWidget"))
+		{
+			TSharedRef<SObjectWidget> ObjectWidget = StaticCastSharedRef<SObjectWidget>(SlateWidget);
+
+			if (UContainerItem* ContainerItem = Cast<UContainerItem>(ObjectWidget->GetWidgetObject()))
+			{
+				Result.ContainerComponent = ContainerItem->GetContainerComponent();
+				Result.ContainerItemHandle = ContainerItem->GetContainerItemHandle();
+
+				return Result;
+			}
+		}
+	}
+
+	// If no UI item below cursor, check for interactable actor
+	AActor* InteractableActor = UInputHelpersFunctionLibrary::GetActorUnderCursor(PC, ECC_InteractableChannel);
+
+	if (InteractableActor)
+	{
+		AItem* Item = Cast<AItem>(InteractableActor);
+		if (Item)
+		{
+			Result.Item = Item;
+			return Result;
+		}
+	}
+
+	return Result;
+}
+
 void UGameplayHUDWidget::ResetContextMenu()
 {
 	if (ContextMenuWidget)
@@ -123,11 +180,10 @@ void UGameplayHUDWidget::ToggleContextMenu(const AUPPlayerController* PC)
 	NULLCHECK(LocalPlayer);
 	NULLCHECK(LocalPlayer->ViewportClient);
 
-	AItem* Item = Cast<AItem>(UInputHelpersFunctionLibrary::GetActorUnderCursor(PC, ECC_InteractableChannel));
-	NULLCHECK(Item);
-	
+	FItemDataVariation ItemUnderCursor = GetItemUnderCursor(PC);
+
 	// If a menu is already active for the same item - remove it
-	if (IsValid(ContextMenuWidget) && ContextMenuWidget->GetSourceItem() == Item)
+	if (IsValid(ContextMenuWidget) && ContextMenuWidget->GetSourceItem() == ItemUnderCursor)
 	{
 		ResetContextMenu();
 		return;
@@ -136,7 +192,10 @@ void UGameplayHUDWidget::ToggleContextMenu(const AUPPlayerController* PC)
 	NULLCHECK(WidgetTree);
 	NULLCHECK(ContextActionWidgetClass);
 
-	ContextMenuMaxDistanceAlive = Item->GetItemDataConst().GetStaticData()->InteractionRadius;
+	const UItemDataAsset* ItemStaticData = ItemUnderCursor.GetStaticData();
+	NULLCHECK(ItemStaticData);
+
+	ContextMenuMaxDistanceAlive = ItemStaticData->InteractionRadius;
 
 	// Get mouse position
 	FVector2D MousePosition;
@@ -150,22 +209,22 @@ void UGameplayHUDWidget::ToggleContextMenu(const AUPPlayerController* PC)
 	ResetContextMenu();
 
 	ContextMenuWidget = WidgetTree->ConstructWidget<UContextActionsWidget>(ContextActionWidgetClass);
-	ensureAlways(ContextActionWidgetClass);
 	NULLCHECK(ContextMenuWidget)
 
-	ContextMenuWidget->ConstructFromItem(Item);
-	ContextMenuWidget->AddToViewport();
-	ContextMenuWidget->SetPositionInViewport(MousePosition);
+	if (ContextMenuWidget->ConstructFromItem(PC, ItemUnderCursor))
+	{
+		ContextMenuWidget->AddToViewport();
+		ContextMenuWidget->SetPositionInViewport(MousePosition);
+	}
 }
 
 void UGameplayHUDWidget::OnContextActionActivated(TSubclassOf<UContextActionHandler> HandlerClass)
 {
 	NULLCHECK(ContextMenuWidget);
 
-	AItem* SourceItem = ContextMenuWidget->GetSourceItem();
+	FItemDataVariation SourceItem = ContextMenuWidget->GetSourceItem();
 
 	ResetContextMenu();
-	NULLCHECK(SourceItem);
 
 	AUPPlayerController* PC = CastChecked<AUPPlayerController>(GetOwningPlayer(), ECastCheckedType::NullAllowed);
 

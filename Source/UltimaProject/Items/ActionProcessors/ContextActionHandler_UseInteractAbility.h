@@ -20,6 +20,7 @@ protected:
 	
 public:
 	//~UContextActionHandler
-	virtual bool HandleAction(AUPPlayerController* PC, AItem* Item) override;
+	virtual bool HandleAction(AUPPlayerController* PC, const FItemDataVariation& ItemVariation) override;
+	virtual bool IsAvailable(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation) override;
 	//~UContextActionHandler end
 };

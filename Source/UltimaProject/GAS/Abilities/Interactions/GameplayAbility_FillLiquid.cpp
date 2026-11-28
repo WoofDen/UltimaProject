@@ -4,6 +4,7 @@
 #include "AbilitySystemComponent.h"
 #include "UltimaProject/Common/GameplayTags.h"
 #include "UltimaProject/Common/Macro.h"
+#include "UltimaProject/Subsystems/TargetManagerSubsystem.h"
 
 class AItem;
 
@@ -43,7 +44,7 @@ void UGameplayAbility_FillLiquid::TryFillFromActor(AActor* SourceActor, float Am
 		SourceContainer = IContainerOwnerInterface::Execute_GetMainContainerComponent(SourceActor);
 	}
 
-	if (AActor* TargetActor = GetTargetData().TargetItem.Get())
+	if (AActor* TargetActor = InteractionTargetData.ItemDataVariation.Item.Get())
 	{
 		if (TargetActor->Implements<UContainerOwnerInterface>())
 		{

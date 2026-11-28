@@ -16,7 +16,7 @@ class ULTIMAPROJECT_API UContextActionHandler_OpenContainer : public UContextAct
 	
 public:
 	//~UContextActionHandler
-	virtual bool HandleAction(AUPPlayerController* PC, AItem* Item) override;
-	virtual bool IsAvailable(AUPPlayerController* PC, AItem* Item) override;
+	virtual bool HandleAction(AUPPlayerController* PC, const FItemDataVariation& ItemVariation) override;
+	virtual bool IsAvailable(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation) override;
 	//~UContextActionHandler End
 };

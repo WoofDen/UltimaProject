@@ -37,6 +37,8 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly)
 	FItemDataDefinition CurrentItem;
+	
+	TWeakObjectPtr<UContainerComponent> ContainerComponent;	
 
 	UPROPERTY(BlueprintReadOnly)
 	int32 ContainerItemHandle = FContainerItemData::InvalidHandle;
@@ -69,10 +71,12 @@ public:
 	void ResetItem();
 
 	UFUNCTION(BlueprintCallable, BlueprintPure)
-	bool IsEmpty() const;
-};
+	bool IsEmpty() const
+	{
+		return !CurrentItem.IsValid();
+	}
+	
+	int32 GetContainerItemHandle() const { return ContainerItemHandle; }
 
-inline bool UContainerItem::IsEmpty() const
-{
-	return !CurrentItem.IsValid();
-}
+	UContainerComponent* GetContainerComponent() const { return ContainerComponent.Get(); }
+};
