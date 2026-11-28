@@ -131,30 +131,30 @@ void UGameplayAbility_Pickup::PreActivate(const FGameplayAbilitySpecHandle Handl
                                           FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate,
                                           const FGameplayEventData* TriggerEventData)
 {
-	if (TriggerEventData == nullptr || IsActive())
+	Super::PreActivate(Handle, ActorInfo, ActivationInfo, OnGameplayAbilityEndedDelegate, TriggerEventData);
+
+	if (TriggerEventData == nullptr)
 	{
 		CancelAbility(Handle, ActorInfo, ActivationInfo, true);
 		return;
 	}
 
-	const FGameplayAbilityTargetData_PickupOperation* DropData = static_cast<const
+	const FGameplayAbilityTargetData_PickupOperation* PickupData = static_cast<const
 		FGameplayAbilityTargetData_PickupOperation*>(TriggerEventData->TargetData.Get(1));
 
-	if (DropData == nullptr || !DropData->IsValid())
+	if (PickupData == nullptr || !PickupData->IsValid())
 	{
 		CancelAbility(Handle, ActorInfo, ActivationInfo, true);
 		return;
 	}
 
-	Data = *DropData;
+	Data = *PickupData;
 
 	if (!CanPerformPickup())
 	{
 		CancelAbility(Handle, ActorInfo, ActivationInfo, true);
 		return;
 	}
-
-	Super::PreActivate(Handle, ActorInfo, ActivationInfo, OnGameplayAbilityEndedDelegate, TriggerEventData);
 }
 
 void UGameplayAbility_Pickup::ActivateAbility(const FGameplayAbilitySpecHandle Handle,

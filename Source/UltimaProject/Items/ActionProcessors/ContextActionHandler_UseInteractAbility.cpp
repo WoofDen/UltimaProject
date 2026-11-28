@@ -13,15 +13,10 @@ bool UContextActionHandler_UseInteractAbility::HandleAction(AUPPlayerController*
 		return false;
 	}
 
-	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
-	InteractDataPtr->ItemDataVariation = ItemVariation;
-
 	UUPAbilitySystemComponent* ASC = PC->GetAbilitySystemComponent();
 	NULLCHECK_RETURN(ASC, false);
 
-	FGameplayEventData EventData;
-	EventData.Instigator = PC;
-	EventData.TargetData = FGameplayAbilityTargetDataHandle(InteractDataPtr);
+	FGameplayEventData EventData = PrepareAbilityTargetData(PC, ItemVariation);
 
 	return ASC->HandleGameplayEvent(AbilityTag, &EventData) > 0;
 }
@@ -34,22 +29,35 @@ bool UContextActionHandler_UseInteractAbility::IsAvailable(const AUPPlayerContro
 	TArray<FGameplayAbilitySpec*> MatchingGameplayAbilities;
 
 	ASC->GetActivatableGameplayAbilitySpecsByAllMatchingTags(FGameplayTagContainer(AbilityTag), MatchingGameplayAbilities, true);
-	
+
 	if (MatchingGameplayAbilities.IsEmpty())
 	{
 		return false;
 	}
-	
+
 	const FGameplayAbilitySpec* AbilitySpec = MatchingGameplayAbilities[0];
 	NULLCHECK_RETURN(AbilitySpec, false);
-	
+
 	UGameplayAbility_Interaction* Ability = Cast<UGameplayAbility_Interaction>(AbilitySpec->GetPrimaryInstance());
 	NULLCHECK_RETURN(Ability, false);
-	
+
 	if (!Ability->ValidateContextAction(PC, ItemVariation))
 	{
 		return false;
 	}
 
 	return true;
+}
+
+FGameplayEventData UContextActionHandler_UseInteractAbility::PrepareAbilityTargetData(const AUPPlayerController* PC, const FItemDataVariation& ItemVariation)
+{
+	FGameplayEventData EventData;
+
+	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
+	InteractDataPtr->ItemDataVariation = ItemVariation;
+
+	EventData.Instigator = PC;
+	EventData.TargetData = FGameplayAbilityTargetDataHandle(InteractDataPtr);
+	
+	return EventData;
 }
