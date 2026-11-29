@@ -2,14 +2,14 @@
 #include "ContainerComponent.h"
 #include "UltimaProject/UI/ContainerWidget.h"
 #include <UltimaProject/Items/Common/ItemFactoryHelper.h>
+#include "UltimaProject/Common/Globals.h"
+#include "UltimaProject/Common/Macro.h"
+#include "UltimaProject/Framework/UPPlayerController.h"
 
 // Engine includes
 #include "Engine/AssetManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
-#include "UltimaProject/Common/Globals.h"
-#include "UltimaProject/Common/Macro.h"
-#include "UltimaProject/Framework/UPPlayerController.h"
 
 DEFINE_LOG_CATEGORY(LogUPContainers)
 
@@ -20,11 +20,10 @@ bool FContainerItemData::operator==(const FContainerItemData& Other) const
 	return Handle == Other.Handle;
 }
 
-FContainerItemData::FContainerItemData(FItemData&& InitData, UContainerComponent* InitContainer, int32 InitSlotIndex)
+FContainerItemData::FContainerItemData(FItemData&& InitData, UContainerComponent* InitContainer)
 {
 	ItemData = InitData;
 	Container = InitContainer;
-	SlotIndex = InitSlotIndex;
 	Handle = Container->GenerateItemHandle();
 }
 
@@ -85,10 +84,11 @@ void FContainerItemArray::PreReplicatedRemove(const TArrayView<int32> RemovedInd
 
 	// Propagate changes to the client
 	// The replicated prop. ( ContainerItems ) still contains the removed idx., so postpone the update
+	// Notify the listen container, same as Add/Change ( GetOriginContainer would target the external container for proxies )
 	if (UWorld* World = ContainerComponent->GetWorld())
 	{
 		World->GetTimerManager().SetTimerForNextTick(
-			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent->GetOriginContainer())]
+			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent->GetListenContainer())]
 			{
 				if (WeakContainerPtr.IsValid())
 				{
@@ -141,7 +141,7 @@ void FContainerLiquidArray::PreReplicatedRemove(const TArrayView<int32> RemovedI
 	if (UWorld* World = ContainerComponent->GetWorld())
 	{
 		World->GetTimerManager().SetTimerForNextTick(
-			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent->GetOriginContainer())]
+			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent->GetListenContainer())]
 			{
 				if (WeakContainerPtr.IsValid())
 				{
@@ -175,9 +175,12 @@ uint32 UContainerComponent::GetSlotsInUse() const
 {
 	// todo cache values?
 	int32 Result = 0;
-	for (auto& Item : ContainerItems.Items)
+	for (const auto& Item : ContainerItems.Items)
 	{
-		Result += Item.ItemData.GetStaticData()->Slots;
+		if (const UItemDataAsset* StaticData = Item.ItemData.GetStaticData())
+		{
+			Result += FMath::Max(0, StaticData->Slots);
+		}
 	}
 
 	return Result;
@@ -185,7 +188,8 @@ uint32 UContainerComponent::GetSlotsInUse() const
 
 uint32 UContainerComponent::GetSlotsAvailable() const
 {
-	return GetSlotsTotal() - GetSlotsInUse();
+	// Clamp: an over-filled container must not underflow into a huge unsigned value
+	return static_cast<uint32>(FMath::Max(0, GetSlotsTotal() - static_cast<int32>(GetSlotsInUse())));
 }
 
 UContainerComponent::UContainerComponent()
@@ -229,6 +233,7 @@ void UContainerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 		Params.Condition = COND_OwnerOnly;
 
 		DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ContainerItems, Params);
+		DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, LiquidsData, Params);
 	}
 
 	DOREPLIFETIME_CONDITION(ThisClass, Category, COND_InitialOnly);
@@ -427,14 +432,16 @@ float UContainerComponent::GetLiquidCapacity()
 float UContainerComponent::GetLiquidCapacityUsed(bool bNormalized)
 {
 	float Result = 0;
-	for (const auto& LiquidData : LiquidsData.Liquids)
+	// Through the virtual accessor so proxies report the mirrored liquids
+	for (const auto& LiquidData : GetLiquids())
 	{
 		Result += LiquidData.GetAmount();
 	}
 
 	if (bNormalized)
 	{
-		Result /= GetLiquidCapacity();
+		const float Capacity = GetLiquidCapacity();
+		Result = Capacity > 0.f ? Result / Capacity : 0.f;
 	}
 
 	return Result;
@@ -477,7 +484,7 @@ FItemTransactionResult UContainerComponent::AddItem(FItemData&& ItemData, int32&
 	ensureAlways(SlotIndex < GetSlotsTotal());
 	// todo ensure get item at slot == null
 
-	FContainerItemData ContainerItemData(MoveTemp(ItemData), this, SlotIndex);
+	FContainerItemData ContainerItemData(MoveTemp(ItemData), this);
 	FContainerItemData& AddedItem = ContainerItems.Items.Add_GetRef(MoveTemp(ContainerItemData));
 
 	ContainerItems.MarkItemDirty(AddedItem);
@@ -497,133 +504,125 @@ FItemTransactionResult UContainerComponent::MoveItem(UContainerComponent* Source
 	check(GetOwner() && GetOwner()->HasAuthority());
 	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
-	FContainerItemData& SourceItem = SourceContainer->GetItemMutable(Handle);
+	// Always operate on the real storage, never on a proxy (proxy's own ContainerItems is empty)
+	SourceContainer = SourceContainer->GetOriginContainer();
+	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
-	// FContainerItemData should always have a valid container
-	if (!ensureAlways(SourceItem.IsValid()) || AmountToMove <= 0)
+	// IMPORTANT: references into ContainerItems.Items are invalidated by any Add/Remove on that container
+	// (the array may shift or reallocate). The source item is therefore re-resolved by handle after mutations.
+	auto ResolveSourceItem = [SourceContainer, Handle]() -> FContainerItemData*
+	{
+		if (!SourceContainer->HasItem(Handle))
+		{
+			return nullptr;
+		}
+
+		FContainerItemData& Item = SourceContainer->GetItemMutable(Handle);
+		return Item.IsValid() ? &Item : nullptr;
+	};
+
+	FContainerItemData* SourceItem = ResolveSourceItem();
+	if (!ensureAlways(SourceItem) || AmountToMove == 0)
 	{
 		return InvalidItemTransactionResult;
 	}
 
 	// Clamp to items real amount
-	AmountToMove = FMath::Min(AmountToMove, SourceItem.GetAmount());
+	AmountToMove = FMath::Min(AmountToMove, SourceItem->GetAmount());
 
-	UContainerComponent* SourceContainerComponent = SourceItem.Container.Get();
-
-	const bool bMoveWholeStack = AmountToMove >= SourceItem.GetAmount();
-	const bool bSameContainer = SourceItem.Container == this;
-	FItemTransactionResult Result(AmountToMove);
+	const bool bSameContainer = SourceContainer == this;
+	const bool bMoveWholeStack = AmountToMove >= SourceItem->GetAmount();
 
 	if (bSameContainer && bMoveWholeStack)
 	{
 		return FItemTransactionResult(AmountToMove, AmountToMove);
 	}
 
-	FItemData& SourceItemData = SourceItem.ItemData;
+	FItemTransactionResult Result(AmountToMove);
 
-	// Try to stack into existing items
+	// 1. Try to stack into existing items. No Add/Remove happens here, so SourceItem stays valid
 	if (!bSameContainer)
 	{
 		for (FContainerItemData& Item : ContainerItems.Items)
 		{
-			// How much we can put in this stack
-			int32 StackableAmount = SourceItemData.GetStackableAmount(Item.ItemData);
-			StackableAmount = FMath::Min((int32)(AmountToMove - Result.MovedAmount), StackableAmount);
+			const int32 Remaining = static_cast<int32>(AmountToMove - Result.MovedAmount);
+			if (Remaining <= 0)
+			{
+				break;
+			}
 
-			if (StackableAmount == 0)
+			// How much we can put in this stack
+			const int32 StackableAmount = FMath::Min(Remaining, SourceItem->ItemData.GetStackableAmount(Item.ItemData));
+			if (StackableAmount <= 0)
 			{
 				continue;
 			}
 
 			Item.ModifyAmount(StackableAmount);
-			SourceItemData.ModifyAmount(-StackableAmount);
+			SourceItem->ModifyAmount(-StackableAmount);
 
-			ContainerItems.MarkItemDirty(Item); // This ( Target ) container
-			SourceContainer->ContainerItems.MarkItemDirty(SourceItem); // Other ( Source container )
-
+			ContainerItems.MarkItemDirty(Item);
 			NotifyContainerItemChanged(Item);
 
 			Result.MovedAmount += StackableAmount;
-
-			if (SourceItemData.GetAmount() == 0 || AmountToMove - Result.MovedAmount == 0)
-			{
-				break;
-			}
-		}
-
-		// The source item amount is 0, remove the item
-		if (SourceItem.GetAmount() == 0)
-		{
-			SourceContainer->RemoveItem(SourceItem);
-
-			Result.MovedAmount = AmountToMove;
-			Result.SourceRecordsRemoved++;
-
-			return Result;
-		}
-
-		// Something is left but the amount target is reached
-		if (AmountToMove - Result.MovedAmount == 0)
-		{
-			Result.MovedAmount = AmountToMove;
-			return Result;
 		}
 	}
 
-	// Stacking is over but something is left
-	ensureAlways(SourceItem.GetAmount() > 0);
+	// 2. Put what's left as new stacks
+	const UItemDataAsset* StaticData = SourceItem->ItemData.GetStaticData();
+	NULLCHECK_RETURN(StaticData, Result);
 
-	// Trying to put what's left
-	while (GetSlotsAvailable() > 0 
-		&& AmountToMove - Result.MovedAmount > 0
-		&& SourceItem.GetAmount() > 0)
+	// Capture a template now: SourceItem may be invalidated by AddItem (same container split)
+	const FItemDataDefinition ItemTemplate(SourceItem->ItemData);
+	const uint32 MaxPerStack = static_cast<uint32>(FMath::Max(1, StaticData->MaxAmountPerStack));
+	const uint32 SlotsPerStack = static_cast<uint32>(FMath::Max(0, StaticData->Slots));
+
+	while (Result.MovedAmount < AmountToMove && GetSlotsAvailable() >= SlotsPerStack)
 	{
-		// Create a NEW item
-		const int32 NewItemAmount = FMath::Min3(
-			AmountToMove - Result.MovedAmount,
-			SourceItem.GetAmount(),
-			SourceItemData.GetMaxAmountPerStack()
-		);
+		SourceItem = ResolveSourceItem();
+		if (!SourceItem || SourceItem->GetAmount() == 0)
+		{
+			break;
+		}
 
-		FItemDataDefinition NewItemDefinition(SourceItem.ItemData);
+		const uint32 NewItemAmount = FMath::Min3(AmountToMove - Result.MovedAmount, SourceItem->GetAmount(), MaxPerStack);
+
+		FItemDataDefinition NewItemDefinition = ItemTemplate;
 		NewItemDefinition.InstanceData.Amount = NewItemAmount;
 		ensureAlways(NewItemDefinition.IsValid());
 
-		// Update the source item amount
-		SourceItem.ModifyAmount(-NewItemAmount);
+		// Deduct first (the item is never removed inside the loop), then add
+		SourceItem->ModifyAmount(-static_cast<int32>(NewItemAmount));
 
-		// Add a new item
-		bool bRemoveSourceItem = SourceItem.GetAmount() <= 0;
-		if (bRemoveSourceItem)
+		if (!ensureAlways(AddItem(NewItemDefinition).IsSuccess(false)))
 		{
-			// Could not remove source item, abort further actions
-			if (!SourceContainerComponent->RemoveItem(SourceItem))
+			// Revert. Re-resolve: AddItem might have touched the source array
+			if (FContainerItemData* RevertItem = ResolveSourceItem())
 			{
-				return Result;
+				RevertItem->ModifyAmount(static_cast<int32>(NewItemAmount));
 			}
+			break;
 		}
 
-		// Source item updated, now add a new item
-		FItemTransactionResult AddResult = AddItem(NewItemDefinition);
-		if (ensureAlways(AddResult.IsSuccess(false)))
-		{
-			Result.MovedAmount += NewItemAmount;
-			SourceContainer->ContainerItems.MarkItemDirty(SourceItem);
-		}
-		else
-		{
-			// Add operation failed
+		Result.MovedAmount += NewItemAmount;
+	}
 
-			// If the source item was removed, revert
-			if (bRemoveSourceItem)
+	// 3. Finalize the source item: remove if depleted, replicate & notify otherwise
+	if (Result.MovedAmount > 0)
+	{
+		if (FContainerItemData* FinalSourceItem = ResolveSourceItem())
+		{
+			if (FinalSourceItem->GetAmount() == 0)
 			{
-				FItemTransactionResult bRevertAdditionResult = SourceContainerComponent->AddItem(NewItemDefinition);
-				ensureAlways(bRevertAdditionResult.IsSuccess(false));
+				if (SourceContainer->RemoveItem(*FinalSourceItem))
+				{
+					Result.SourceRecordsRemoved++;
+				}
 			}
-			// Revert amount change otherwise
 			else
 			{
-				SourceItem.ItemData.ModifyAmount(NewItemAmount);
+				SourceContainer->ContainerItems.MarkItemDirty(*FinalSourceItem);
+				SourceContainer->NotifyContainerItemChanged(*FinalSourceItem);
 			}
 		}
 	}
@@ -632,15 +631,20 @@ FItemTransactionResult UContainerComponent::MoveItem(UContainerComponent* Source
 }
 
 FItemTransactionResult UContainerComponent::MoveItem(int32 ContainerItemHandle,
-                                                     AItem* OutItem,
+                                                     AItem*& OutItem,
                                                      uint32 AmountToMove)
 {
 	// Container->World
+	check(GetOwner() && GetOwner()->HasAuthority());
+	OutItem = nullptr;
 
-	check(GetOwner()->HasAuthority());
+	if (!HasItem(ContainerItemHandle))
+	{
+		return InvalidItemTransactionResult;
+	}
 
 	FContainerItemData& SourceItem = GetItemMutable(ContainerItemHandle);
-	if (!SourceItem.IsValid())
+	if (!SourceItem.IsValid() || AmountToMove == 0)
 	{
 		return InvalidItemTransactionResult;
 	}
@@ -651,53 +655,42 @@ FItemTransactionResult UContainerComponent::MoveItem(int32 ContainerItemHandle,
 		return InvalidItemTransactionResult;
 	}
 
-	FItemTransactionResult Result(AmountToMove);
-	UContainerComponent* SourceContainerComponent = SourceItem.Container.Get();
-
 	AmountToMove = FMath::Min(AmountToMove, SourceItem.GetAmount());
 	const bool bMoveWholeStack = SourceItem.GetAmount() == AmountToMove;
+
+	FItemTransactionResult Result(AmountToMove);
 
 	FItemDataDefinition DataDefinition(SourceItem.ItemData);
 	DataDefinition.InstanceData.Amount = AmountToMove;
 
+	// Spawn first, then update the container: no revert needed and no reference into the array is held across a removal
+	AItem* ResultItem = UItemFactoryHelper::SpawnItem(GetWorld(), DataDefinition, Transform);
+	if (!ResultItem)
+	{
+		return Result;
+	}
+
 	if (bMoveWholeStack)
 	{
-		// Remove item from the container. In case of succeed it will be destroyed
+		// SourceItem reference is invalid after this call
 		if (!RemoveItem(SourceItem))
 		{
+			// Should never happen, but don't leave a duplicate in the world
+			ResultItem->RemoveFromWorld();
 			return InvalidItemTransactionResult;
 		}
+
+		Result.SourceRecordsRemoved++;
 	}
 	else
 	{
 		SourceItem.ModifyAmount(-static_cast<int32>(AmountToMove));
+		ContainerItems.MarkItemDirty(SourceItem);
+		NotifyContainerItemChanged(SourceItem);
 	}
 
-	if (AItem* ResultItem = UItemFactoryHelper::SpawnItem(GetWorld(), DataDefinition, Transform))
-	{
-		OutItem = ResultItem;
-
-		Result.MovedAmount = AmountToMove;
-
-		// The source item remains with amount reduced
-		if (!bMoveWholeStack)
-		{
-			SourceContainerComponent->NotifyContainerItemChanged(SourceItem);
-		}
-	}
-	else
-	{
-		// Revert
-		if (bMoveWholeStack)
-		{
-			FItemTransactionResult RevertAdditionResult = SourceContainerComponent->AddItem(DataDefinition);
-			ensureAlways(RevertAdditionResult.IsSuccess(false));
-		}
-		else
-		{
-			SourceItem.ModifyAmount(AmountToMove);
-		}
-	}
+	OutItem = ResultItem;
+	Result.MovedAmount = AmountToMove;
 
 	return Result;
 }
@@ -721,66 +714,56 @@ FItemTransactionResult UContainerComponent::MoveItem(AItem* WorldItem, uint32 Am
 	}
 
 	AmountToMove = FMath::Min(AmountToMove, SourceItemData.GetAmount());
+	if (AmountToMove == 0)
+	{
+		return InvalidItemTransactionResult;
+	}
 
 	FItemTransactionResult Result(AmountToMove);
 
-	// Iterate all items in the container and move as many items as possible
+	// 1. Stack into existing items as much as possible
 	for (FContainerItemData& Item : ContainerItems.Items)
 	{
-		int32 StackableAmount = SourceItemData.GetStackableAmount(Item.ItemData);
-		StackableAmount = FMath::Min(StackableAmount, (int32)(AmountToMove - Result.MovedAmount));
+		const int32 Remaining = static_cast<int32>(AmountToMove - Result.MovedAmount);
+		if (Remaining <= 0)
+		{
+			break;
+		}
+
+		const int32 StackableAmount = FMath::Min(Remaining, SourceItemData.GetStackableAmount(Item.ItemData));
+		if (StackableAmount <= 0)
+		{
+			continue;
+		}
 
 		SourceItemData.ModifyAmount(-StackableAmount);
 		Item.ItemData.ModifyAmount(StackableAmount);
 
 		ContainerItems.MarkItemDirty(Item);
-
 		NotifyContainerItemChanged(Item);
 
 		Result.MovedAmount += StackableAmount;
+	}
 
-		if (SourceItemData.GetAmount() == 0)
+	// 2. Remains are added as new stacks
+	// RemainingAmount is always derived from what is actually left, so it can't exceed the source amount or underflow
+	const uint32 SlotsPerStack = static_cast<uint32>(FMath::Max(0, ItemData->Slots));
+	const uint32 ItemsPerStack = static_cast<uint32>(FMath::Max(1, ItemData->MaxAmountPerStack));
+
+	while (Result.MovedAmount < AmountToMove && SourceItemData.GetAmount() > 0 && GetSlotsAvailable() >= SlotsPerStack)
+	{
+		const uint32 CurrentIterationAmount = FMath::Min3(AmountToMove - Result.MovedAmount, SourceItemData.GetAmount(), ItemsPerStack);
+
+		FItemDataDefinition ItemDefinition(SourceItemData);
+		ItemDefinition.InstanceData.Amount = CurrentIterationAmount;
+
+		if (!AddItem(ItemDefinition).IsSuccess(false))
 		{
 			break;
 		}
-	}
 
-	// The source item amount depleted
-	if (SourceItemData.GetAmount() == 0)
-	{
-		// Item is completely stacked into a new container
-		WorldItem->RemoveFromWorld();
-
-		return Result;
-	}
-
-	// The target amount reached
-	if (Result.MovedAmount >= AmountToMove)
-	{
-		return Result;
-	}
-
-	// Can't stack anything, remains will be added as new items
-	uint32 RemainingAmount = AmountToMove - Result.MovedAmount;
-	const uint32 SlotsAvailable = GetSlotsAvailable();
-	const uint32 SlotsPerStack = SourceItemData.GetStaticData()->Slots;
-	const uint32 ItemsPerStack = SourceItemData.GetStaticData()->MaxAmountPerStack;
-
-	for (uint32 s = SlotsAvailable, a = RemainingAmount; a > 0 && s >= SlotsPerStack; s -= SlotsPerStack, a =
-	     RemainingAmount)
-	{
-		FItemDataDefinition ItemDefinition(SourceItemData);
-		int32 CurrentIterationAmount = FMath::Min(AmountToMove, ItemsPerStack);
-
-		ItemDefinition.InstanceData.Amount = CurrentIterationAmount;
-
-		if (AddItem(ItemDefinition).IsSuccess(false))
-		{
-			SourceItemData.ModifyAmount(-CurrentIterationAmount);
-			RemainingAmount -= CurrentIterationAmount;
-
-			Result.MovedAmount += CurrentIterationAmount;
-		}
+		SourceItemData.ModifyAmount(-static_cast<int32>(CurrentIterationAmount));
+		Result.MovedAmount += CurrentIterationAmount;
 	}
 
 	if (SourceItemData.GetAmount() == 0)
@@ -795,6 +778,10 @@ FItemTransactionResult UContainerComponent::MoveLiquid(UContainerComponent* Sour
 {
 	// Container -> Container move
 	check(GetOwner()->HasAuthority());
+	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
+
+	// Operate on the real storage, never on a proxy copy
+	SourceContainer = SourceContainer->GetOriginContainer();
 	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
 	const float TargetCapacityTotal = GetLiquidCapacity();
@@ -849,7 +836,7 @@ FItemTransactionResult UContainerComponent::MoveLiquid(const FLiquidDescriptor& 
 	{
 		// Destroy the smallest one
 		int32 SmallestIdx = 0;
-		float SmallestAmount = 0.f;
+		float SmallestAmount = TNumericLimits<float>::Max();
 		for (int32 i = 0; i < LiquidsData.Liquids.Num(); i++)
 		{
 			if (LiquidsData.Liquids[i].GetAmount() < SmallestAmount)
@@ -878,19 +865,22 @@ bool UContainerComponent::RemoveItem(FContainerItemData& ItemData)
 {
 	ensureAlways(GetOwner() && GetOwner()->HasAuthority());
 
-	// Invalidate item early as the next array removal might change the referenced value
-	ItemData.Container = nullptr;
+	// NOTE: ItemData usually references an element of ContainerItems.Items. After the removal below
+	// that reference (and any other reference into the array) is invalid and must not be used.
+	const int32 Handle = ItemData.GetHandle();
+	const int32 Index = ContainerItems.Items.IndexOfByPredicate([Handle](const FContainerItemData& Item)
+	{
+		return Item.GetHandle() == Handle;
+	});
 
-	if (ContainerItems.Items.RemoveSingle(ItemData) > 0)
+	if (Index == INDEX_NONE)
 	{
-		ContainerItems.MarkArrayDirty();
-		NotifyContainerItemsChanged();
+		return false;
 	}
-	else
-	{
-		// Restore
-		ItemData.Container = this;
-	}
+
+	ContainerItems.Items.RemoveAt(Index);
+	ContainerItems.MarkArrayDirty();
+	NotifyContainerItemsChanged();
 
 	return true;
 }
@@ -908,16 +898,16 @@ void UContainerComponent::SetCategory(EContainerCategory InCategory)
 	Category = InCategory;
 }
 
-uint32 UContainerComponent::GenerateItemHandle() const
+int32 UContainerComponent::GenerateItemHandle()
 {
-	int32 Handle = FContainerItemData::InvalidHandle + 1;
-	for (auto Item : ContainerItems.Items)
+	// Never reuse handles: keep the counter ahead of any existing handle (e.g. items copied in by other means)
+	for (const FContainerItemData& Item : ContainerItems.Items)
 	{
-		Handle = FMath::Max(Handle, Item.GetHandle());
+		LastItemHandle = FMath::Max(LastItemHandle, Item.GetHandle());
 	}
 
-	check(Handle < UINT32_MAX)
-	return ++Handle;
+	check(LastItemHandle < MAX_int32);
+	return ++LastItemHandle;
 }
 
 FItemTransactionResult UContainerComponent::RemoveLiquid(const float Amount)

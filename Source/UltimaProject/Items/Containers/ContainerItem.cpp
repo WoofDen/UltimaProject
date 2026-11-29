@@ -2,9 +2,12 @@
 
 #include "ContainerItem.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/ExternalContainerComponent.h"
+#include "Components/ProxyContainerComponent.h"
 #include "Components/Image.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/UI/ContainerWidget.h"
+#include "UltimaProject/UI/HUD/GameplayHUDWidget.h"
 
 void UContainerItem::AddStatusIcon(UObject* ResourceObject)
 {
@@ -72,11 +75,37 @@ void UContainerItem::NativePreConstruct()
 #endif
 }
 
-void UContainerItem::SetItem(const FContainerItemData& Item)
+void UContainerItem::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (AUPPlayerController* PC = GetOwningPlayer<AUPPlayerController>())
+	{
+		if (UGameplayHUDWidget* GameplayHUDWidget = PC->GetGameplayHUD())
+		{
+			GameplayHUDWidget->SetFocusedContainerItem(this);
+		}
+	}
+
+	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
+}
+
+void UContainerItem::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	if (AUPPlayerController* PC = GetOwningPlayer<AUPPlayerController>())
+	{
+		if (UGameplayHUDWidget* GameplayHUDWidget = PC->GetGameplayHUD())
+		{
+			GameplayHUDWidget->SetFocusedContainerItem(nullptr);
+		}
+	}
+
+	Super::NativeOnMouseLeave(InMouseEvent);
+}
+
+void UContainerItem::SetItem(UContainerWidget* ContainerWidget, const FContainerItemData& Item)
 {
 	CurrentItem = Item.GetItemData().GetDataDefinition();
 	ContainerItemHandle = Item.GetHandle();
-	ContainerComponent = Item.GetContainerComponent();
+	ParentContainerWidget = ContainerWidget;
 
 	if (ItemIcon)
 	{
@@ -128,4 +157,19 @@ void UContainerItem::ResetItem()
 	{
 		StatusList->ClearChildren();
 	}
+}
+
+int32 UContainerItem::GetContainerItemHandle() const
+{
+	return ContainerItemHandle;
+}
+
+UContainerComponent* UContainerItem::GetContainerComponent() const
+{
+	if (ParentContainerWidget.IsValid())
+	{
+		return ParentContainerWidget->GetContainerComponent();
+	}
+	
+	return nullptr;
 }

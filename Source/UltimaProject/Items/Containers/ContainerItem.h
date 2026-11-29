@@ -38,7 +38,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly)
 	FItemDataDefinition CurrentItem;
 	
-	TWeakObjectPtr<UContainerComponent> ContainerComponent;	
+	TWeakObjectPtr<UContainerWidget> ParentContainerWidget;
 
 	UPROPERTY(BlueprintReadOnly)
 	int32 ContainerItemHandle = FContainerItemData::InvalidHandle;
@@ -59,13 +59,15 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	FSlateBrush StatusBrushSettings;
 
-public:
 	// UUserWidget
 	virtual void NativePreConstruct() override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
 	// ~UUserWidget
+public:
 
 	UFUNCTION(BlueprintCallable)
-	void SetItem(const FContainerItemData& Item);
+	void SetItem(UContainerWidget* ContainerWidget, const FContainerItemData& Item);
 
 	UFUNCTION(BlueprintCallable)
 	void ResetItem();
@@ -76,7 +78,6 @@ public:
 		return !CurrentItem.IsValid();
 	}
 	
-	int32 GetContainerItemHandle() const { return ContainerItemHandle; }
-
-	UContainerComponent* GetContainerComponent() const { return ContainerComponent.Get(); }
+	int32 GetContainerItemHandle() const;
+	UContainerComponent* GetContainerComponent() const;
 };

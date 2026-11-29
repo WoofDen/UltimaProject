@@ -13,6 +13,7 @@
 // Generated include
 #include "GameplayHUDWidget.generated.h"
 
+class FItemDebugWidgetManager;
 class UGameLogWidget;
 
 namespace UP::LogStyle
@@ -35,12 +36,15 @@ class ULTIMAPROJECT_API UGameplayHUDWidget : public UUserWidget
 public:
 	// UUserWidget
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	// ~UUserWidget
 
 #pragma region Containers
 
 private:
+	TWeakObjectPtr<class UContainerItem> FocusedContainerItem;
+
 	TMap<TWeakObjectPtr<const UContainerComponent>, TObjectPtr<UUserWidget>> OpenedContainers;
 
 	FVector2D LastOpenedContainerPosition;
@@ -63,6 +67,8 @@ public:
 	bool AddContainerWidget(UContainerComponent* ContainerComponent);
 
 	void CloseContainerWidget(UContainerComponent* ContainerComponent);
+	
+	void SetFocusedContainerItem(class UContainerItem* ContainerItem);
 #pragma endregion
 
 #pragma region Game logging
@@ -108,10 +114,17 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UContextActionsWidget> ContextActionWidgetClass;
 
-	FItemDataVariation GetItemUnderCursor(const AUPPlayerController* PC) const;
 public:
+	
 	void ResetContextMenu();
 	void ToggleContextMenu(const AUPPlayerController* PC);
 	void OnContextActionActivated(TSubclassOf<UContextActionHandler> HandlerClass);
+
+	static FItemDataVariation GetItemUnderCursor(const AUPPlayerController* PC);
+#pragma endregion
+	
+#pragma region Debug
+private:
+	TSharedPtr<FItemDebugWidgetManager> ItemDebugManager;
 #pragma endregion
 };

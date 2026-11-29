@@ -250,11 +250,13 @@ int32 FItemData::GetStackableAmount(const FItemData& TargetItem) const
 		return 0;
 	}
 
-	const uint32 FreeItemCount = TargetItem.GetMaxAmountPerStack() - TargetItem.GetAmount();
-	if (FreeItemCount == 0)
+	// Guard against an over-filled target stack: unsigned subtraction would underflow into a huge free count
+	if (TargetItem.GetAmount() >= TargetItem.GetMaxAmountPerStack())
 	{
 		return 0;
 	}
+
+	const uint32 FreeItemCount = TargetItem.GetMaxAmountPerStack() - TargetItem.GetAmount();
 
 	return FMath::Min(GetAmount(), FreeItemCount);
 }

@@ -29,13 +29,12 @@ struct FContainerItemData : public FFastArraySerializerItem
 	GENERATED_BODY()
 
 	bool operator==(const FContainerItemData& Other) const;
-	FContainerItemData(FItemData&& InitData, UContainerComponent* InitContainer, const int32 InitSlotIndex);
+	FContainerItemData(FItemData&& InitData, UContainerComponent* InitContainer);
 	FContainerItemData();
 
 	static int32 InvalidHandle;
 
 	int32 GetHandle() const { return Handle; }
-	int32 GetSlot() const { return SlotIndex; }
 
 	// Sugar
 	uint32 GetAmount() const { return ItemData.GetAmount(); }
@@ -205,6 +204,7 @@ class UContainerComponent :
 
 	friend class UItemFactoryHelper;
 	friend class UProxyContainerComponent;
+	friend class UHeartbeatItemProcessor;
 
 	// mutable TWeakObjectPtr<UContainerCategoriesDataAsset> CategoryDataAssetCache;
 
@@ -235,6 +235,10 @@ protected:
 
 	UPROPERTY(EditAnywhere)
 	int32 LiquidCapacityMod = 0;
+
+	// Monotonic handle counter. Handles are never reused within a container,
+	// so a stale handle can never address a different (newly spawned) item
+	int32 LastItemHandle = 1;
 
 	FContainerItemData& GetItemMutable(int32 Handle) const;
 
@@ -306,7 +310,7 @@ public:
 	inline static int32 MaxItemsCapacity = MAX_int32;
 
 	virtual bool HasItem(int32 Handle) const;
-	const FContainerItemData& GetItem(int32 Handle) const;
+	virtual const FContainerItemData& GetItem(int32 Handle) const;
 
 	virtual TSubclassOf<UContainerWidget> GetContainerWidgetClass() const;
 	float GetInteractionRadius() const;
@@ -314,7 +318,7 @@ public:
 	// Get container location
 	virtual FVector GetContainerOrigin() const;
 	IContainerOwnerInterface* GetOwnerInterface() const;
-	uint32 GenerateItemHandle() const;
+	int32 GenerateItemHandle();
 
 #pragma region Accessors
 
@@ -343,7 +347,7 @@ protected:
 	virtual FItemTransactionResult MoveItem(UContainerComponent* SourceContainer, int32 Handle, uint32 AmountToMove = UINT32_MAX);
 
 	// Container->World move
-	virtual FItemTransactionResult MoveItem(int32 Handle, AItem* OutItem, uint32 AmountToMove = UINT32_MAX);
+	virtual FItemTransactionResult MoveItem(int32 Handle, AItem*& OutItem, uint32 AmountToMove = UINT32_MAX);
 
 	// World->Container move. Calls UContainer::AddItem
 	virtual FItemTransactionResult MoveItem(AItem* WorldItem, uint32 AmountToMove = UINT32_MAX);
@@ -374,7 +378,7 @@ public:
 	// Check can we move an external actor item to this container
 	virtual bool CanStoreItem(const AController* Instigator, const AItem* Item) const;
 
-	bool CanStoreLiquids() const;
+	virtual bool CanStoreLiquids() const;
 
 	// Can reach & access this container
 	virtual bool IsAccessible(const AController* Instigator) const;

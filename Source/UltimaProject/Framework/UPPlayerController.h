@@ -84,14 +84,15 @@ private:
 
 	void OnOpenedContainerAccessibilityUpdated(IContainerOwnerInterface* ContainerInterface);
 
-	UFUNCTION(Server, Unreliable)
+	// Reliable: a dropped open/close would leave the client UI and the server proxy out of sync (or leak a proxy)
+	UFUNCTION(Server, Reliable)
 	void ServerOpenProxyContainer(UContainerComponent* ContainerComponent);
 
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, Reliable)
 	void ServerCloseProxyContainer(UContainerComponent* ContainerComponent);
 
 	// Called when the container was closed by server
-	UFUNCTION(Client, Unreliable)
+	UFUNCTION(Client, Reliable)
 	void ClientForceCloseContainer(UContainerComponent* ContainerComponent);
 
 #pragma endregion

@@ -8,18 +8,10 @@ TMap<const UClass*, TStrongObjectPtr<UHeartbeatItemProcessor>> UHeartbeatItemPro
 
 bool UHeartbeatItemProcessor::HeartbeatInternal_Implementation(FItemData& ItemData, const FItemDataVariation& ItemDataLocation, int64 CurrentTime, int32 TimePassed)
 {
-	bool bChanged = false;
-
-	bChanged |= ProcessTemperature(ItemData, ItemDataLocation, TimePassed);
-	bChanged |= ProcessHumidity(ItemData, ItemDataLocation, TimePassed);
-
-	if (bChanged)
-	{
-		if (ItemDataLocation.ContainerComponent.IsValid())
-		{
-			ItemDataLocation.ContainerComponent->OnExternalItemChange(ItemDataLocation.ContainerItemHandle);
-		}
-	}
+	// ItemData is a local copy owned by ProcessHeartbeat. It is written back to the container item
+	// (and the change is propagated) by ProcessHeartbeat after this call returns.
+	ProcessTemperature(ItemData, ItemDataLocation, TimePassed);
+	ProcessHumidity(ItemData, ItemDataLocation, TimePassed);
 
 	return true;
 }
@@ -118,17 +110,61 @@ bool UHeartbeatItemProcessor::ProcessHeartbeat(AItem* WorldItem, int64 CurrentTi
 	FItemDataVariation ItemLocation;
 	ItemLocation.Item = WorldItem;
 
-	FItemData& ItemData = WorldItem->GetItemDataMutable();
-	return HeartbeatInternal(ItemData, ItemLocation, CurrentTime, TimePassed);
+	// Work on a copy: the BP may destroy/replace the item while processing
+	FItemData ItemDataCopy = WorldItem->GetItemData();
+	const UItemDataAsset* OriginalStaticData = ItemDataCopy.GetStaticData();
+
+	const bool bResult = HeartbeatInternal(ItemDataCopy, ItemLocation, CurrentTime, TimePassed);
+
+	// Write back only if the very same item still exists
+	if (IsValid(WorldItem) && !WorldItem->IsActorBeingDestroyed()
+		&& WorldItem->GetItemData().GetStaticData() == OriginalStaticData)
+	{
+		WorldItem->GetItemDataMutable() = MoveTemp(ItemDataCopy);
+	}
+
+	return bResult;
 }
 
-bool UHeartbeatItemProcessor::ProcessHeartbeat(FContainerItemData& ItemData, int64 CurrentTime, int32 TimePassed)
+bool UHeartbeatItemProcessor::ProcessHeartbeat(UContainerComponent* Container, int32 Handle, int64 CurrentTime, int32 TimePassed)
 {
-	FItemDataVariation ItemLocation;
-	ItemLocation.ContainerComponent = ItemData.GetContainerComponent();
-	ItemLocation.ContainerItemHandle = ItemData.GetHandle();
+	NULLCHECK_RETURN(Container, false);
 
-	return HeartbeatInternal(ItemData.GetItemDataMutable(), ItemLocation, CurrentTime, TimePassed);
+	FItemData ItemDataCopy;
+	const UItemDataAsset* OriginalStaticData = nullptr;
+	{
+		// Scoped: this reference is invalid as soon as the container is modified
+		const FContainerItemData& ContainerItem = Container->GetItem(Handle);
+		if (!ContainerItem.IsValid())
+		{
+			return false;
+		}
+
+		ItemDataCopy = ContainerItem.GetItemData();
+		OriginalStaticData = ItemDataCopy.GetStaticData();
+	}
+
+	FItemDataVariation ItemLocation;
+	ItemLocation.ContainerComponent = Container;
+	ItemLocation.ContainerItemHandle = Handle;
+
+	// The BP may freely Destroy/Spawn items in the container here
+	const bool bResult = HeartbeatInternal(ItemDataCopy, ItemLocation, CurrentTime, TimePassed);
+
+	// Re-resolve by handle. If the item was destroyed (or replaced), discard the copy.
+	if (Container->HasItem(Handle))
+	{
+		FContainerItemData& ContainerItem = Container->GetItemMutable(Handle);
+		if (ContainerItem.IsValid() && ContainerItem.GetItemData().GetStaticData() == OriginalStaticData)
+		{
+			ContainerItem.GetItemDataMutable() = MoveTemp(ItemDataCopy);
+
+			// Mark dirty & propagate to proxies AFTER the write-back
+			Container->OnExternalItemChange(Handle);
+		}
+	}
+
+	return bResult;
 }
 
 UHeartbeatItemProcessor* UHeartbeatItemProcessor::GetInstance(const UClass* InstanceClass, bool bCreateIfMissing)

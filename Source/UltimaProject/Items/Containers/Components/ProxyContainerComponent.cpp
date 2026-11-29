@@ -10,15 +10,8 @@ void UProxyContainerComponent::GetLifetimeReplicatedProps(TArray<class FLifetime
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	{
-		FDoRepLifetimeParams Params;
-		Params.bIsPushBased = true;
-
-		// As proxies belong to PC, it replicates only to the owner already
-		Params.Condition = COND_None;
-
-		DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ProxyContainerItems, Params);
-	}
+	DOREPLIFETIME(ThisClass, ProxyContainerItems);
+	DOREPLIFETIME(ThisClass, ProxyLiquidsData);
 
 	DOREPLIFETIME_CONDITION(ThisClass, OriginContainer, COND_InitialOnly);
 	DOREPLIFETIME_CONDITION(ThisClass, OwnerController, COND_InitialOnly);
@@ -34,16 +27,9 @@ void UProxyContainerComponent::OnRep_OwnerController()
 	InitializeClient();
 }
 
-void UProxyContainerComponent::OnRep_ProxyContainerItems()
-{
-	NotifyContainerItemsChanged();
-}
-
 void UProxyContainerComponent::OnOriginContainerItemsChanged()
 {
 	NULLCHECK_SP(OriginContainer);
-
-	// Both server & Client
 
 	AActor* Owner = GetOwner();
 	NULLCHECK(Owner);
@@ -53,11 +39,13 @@ void UProxyContainerComponent::OnOriginContainerItemsChanged()
 	// Update the whole proxy array and push it to clients
 	if (Owner->HasAuthority())
 	{
+		// NOTE: this also copies FFastArraySerializerItem::ReplicationID/Key of the origin items.
+		// This is intentional: unchanged items keep their IDs/keys, so only real changes are sent.
+		// Never call MarkItemDirty on ProxyContainerItems directly - its own IDCounter could collide with the copied IDs.
 		ProxyContainerItems.Items = OriginContainer->ContainerItems.Items;
 		ProxyContainerItems.MarkArrayDirty(); // Handles push model state
 
-		// For client it takes time to get ProxyContainerItems's new value replicated
-		// The update will be called by OnReo_ function
+		// Clients are notified by FastArray callbacks once the change is replicated
 	}
 }
 
@@ -67,12 +55,50 @@ void UProxyContainerComponent::OnOriginContainerItemChanged(int32 Handle)
 	OnOriginContainerItemsChanged();
 }
 
+void UProxyContainerComponent::OnOriginLiquidsChanged()
+{
+	NULLCHECK_SP(OriginContainer);
+
+	AActor* Owner = GetOwner();
+	NULLCHECK(Owner);
+
+	if (Owner->HasAuthority())
+	{
+		// Same ID-copy considerations as for items
+		ProxyLiquidsData.Liquids = OriginContainer->LiquidsData.Liquids;
+		ProxyLiquidsData.MarkArrayDirty();
+	}
+}
+
 UProxyContainerComponent::UProxyContainerComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 
+	// Set early so FastArray callbacks work from the very first replicated bunch
+	ProxyContainerItems.ContainerComponent = this;
+	ProxyLiquidsData.ContainerComponent = this;
+
 	// Replication will be enabled once the container is properly initialized
 	SetIsReplicatedByDefault(false);
+}
+
+void UProxyContainerComponent::BindOriginContainer()
+{
+	NULLCHECK_SP(OriginContainer);
+
+	OriginContainer->OnContainerItemsChanged.AddUniqueDynamic(this, &ThisClass::OnOriginContainerItemsChanged);
+	OriginContainer->OnContainerItemChanged.AddUniqueDynamic(this, &ThisClass::OnOriginContainerItemChanged);
+	OriginContainer->OnLiquidsChanged.AddUniqueDynamic(this, &ThisClass::OnOriginLiquidsChanged);
+}
+
+void UProxyContainerComponent::UnbindOriginContainer()
+{
+	if (UContainerComponent* Origin = OriginContainer.Get())
+	{
+		Origin->OnContainerItemsChanged.RemoveDynamic(this, &ThisClass::OnOriginContainerItemsChanged);
+		Origin->OnContainerItemChanged.RemoveDynamic(this, &ThisClass::OnOriginContainerItemChanged);
+		Origin->OnLiquidsChanged.RemoveDynamic(this, &ThisClass::OnOriginLiquidsChanged);
+	}
 }
 
 void UProxyContainerComponent::InitializeServer(AUPPlayerController* InOwner, UContainerComponent* InContainerComponent)
@@ -87,21 +113,20 @@ void UProxyContainerComponent::InitializeServer(AUPPlayerController* InOwner, UC
 	check(GetOwner()->HasAuthority()); // Server only, all the essential data will be replicated
 
 	VALIDCHECK_LOG(InOwner, Error, "Proxy container - invalid controller");
-	VALIDCHECK_LOG(InContainerComponent, Error, "Proxy container - invalid controller");
+	VALIDCHECK_LOG(InContainerComponent, Error, "Proxy container - invalid container");
 
 	OwnerController = InOwner;
 	OriginContainer = InContainerComponent;
 
-	// Do a copy of items into proxy. Items are still referred to its original container and as items are UObjects, it doesn't inflict duplicate
-	ProxyContainerItems.ContainerComponent = this;
+	// Do a copy of items/liquids into proxy. Items still refer to their original container
 	ProxyContainerItems.Items = OriginContainer->ContainerItems.Items;
 	ProxyContainerItems.MarkArrayDirty();
 
-	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ProxyContainerItems, this);
+	ProxyLiquidsData.Liquids = OriginContainer->LiquidsData.Liquids;
+	ProxyLiquidsData.MarkArrayDirty();
 
 	// Track origin container changes and reflect them to the proxy
-	OriginContainer->OnContainerItemsChanged.AddDynamic(this, &ThisClass::OnOriginContainerItemsChanged);
-	OriginContainer->OnContainerItemChanged.AddDynamic(this, &ThisClass::OnOriginContainerItemChanged);
+	BindOriginContainer();
 
 	// Send to client
 	SetIsReplicated(true);
@@ -124,10 +149,7 @@ void UProxyContainerComponent::InitializeClient()
 	// Show proxy container UI to the client
 	HUD->AddContainerWidget(this);
 
-	OriginContainer->OnContainerItemsChanged.AddDynamic(this, &ThisClass::OnOriginContainerItemsChanged);
-	OriginContainer->OnContainerItemChanged.AddDynamic(this, &ThisClass::OnOriginContainerItemChanged);
-
-	ProxyContainerItems.ContainerComponent = this;
+	BindOriginContainer();
 
 	SetIsReplicated(true);
 	bInitialized = true;
@@ -138,21 +160,34 @@ void UProxyContainerComponent::BeginPlay()
 	Super::BeginPlay();
 }
 
-void UProxyContainerComponent::BeginDestroy()
+void UProxyContainerComponent::OnComponentDestroyed(bool bDestroyingHierarchy)
 {
-	// Clear the update delegate on server
-	if (OriginContainer.Get())
-	{
-		OriginContainer->OnContainerItemsChanged.RemoveDynamic(this, &ThisClass::OnOriginContainerItemsChanged);
-		OriginContainer->OnContainerItemChanged.RemoveDynamic(this, &ThisClass::OnOriginContainerItemChanged);
-	}
+	// Unbind immediately: BeginDestroy only runs on GC, until then a destroyed proxy would keep receiving updates
+	UnbindOriginContainer();
 
-	Super::BeginDestroy();
+	Super::OnComponentDestroyed(bDestroyingHierarchy);
 }
 
 TArray<FContainerItemData> UProxyContainerComponent::GetItemsForDisplay(AController* InstigatorController)
 {
 	return ProxyContainerItems.Items;
+}
+
+const TArray<FContainerLiquidData>& UProxyContainerComponent::GetLiquids() const
+{
+	return ProxyLiquidsData.Liquids;
+}
+
+float UProxyContainerComponent::GetLiquidCapacity()
+{
+	NULLCHECK_SP_RETURN(OriginContainer, 0.f);
+	return OriginContainer->GetLiquidCapacity();
+}
+
+bool UProxyContainerComponent::CanStoreLiquids() const
+{
+	NULLCHECK_SP_RETURN(OriginContainer, false);
+	return OriginContainer->CanStoreLiquids();
 }
 
 UContainerComponent* UProxyContainerComponent::GetOriginContainer()
@@ -182,7 +217,7 @@ FItemTransactionResult UProxyContainerComponent::MoveItem(AItem* WorldItem, uint
 {
 	// World->Container move
 	NULLCHECK_SP_RETURN(OriginContainer, InvalidItemTransactionResult);
-	return OriginContainer->MoveItem(WorldItem);
+	return OriginContainer->MoveItem(WorldItem, AmountToMove);
 }
 
 FItemTransactionResult UProxyContainerComponent::MoveItem(UContainerComponent* SourceContainer, int32 Handle, uint32 AmountToMove)
@@ -191,18 +226,24 @@ FItemTransactionResult UProxyContainerComponent::MoveItem(UContainerComponent* S
 	return OriginContainer->MoveItem(SourceContainer, Handle, AmountToMove);
 }
 
-FItemTransactionResult UProxyContainerComponent::MoveItem(int32 Handle, AItem* OutItem, uint32 AmountToMove)
+FItemTransactionResult UProxyContainerComponent::MoveItem(int32 Handle, AItem*& OutItem, uint32 AmountToMove)
+{
+	OutItem = nullptr;
+	NULLCHECK_SP_RETURN(OriginContainer, InvalidItemTransactionResult);
+	return OriginContainer->MoveItem(Handle, OutItem, AmountToMove);
+}
+
+FItemTransactionResult UProxyContainerComponent::MoveLiquid(UContainerComponent* SourceContainer, float SourceAmountReal)
 {
 	NULLCHECK_SP_RETURN(OriginContainer, InvalidItemTransactionResult);
-	return OriginContainer->MoveItem(Handle, OutItem);
+	return OriginContainer->MoveLiquid(SourceContainer, SourceAmountReal);
 }
 
 bool UProxyContainerComponent::HasItem(int32 Handle) const
 {
 	NULLCHECK_SP_RETURN(OriginContainer, false);
 
-	// Clients origin container doesn't replicate, thus its items will be empty
-	// Rely on the proxy copy for client checks
+	// Client has a copy of the origin items as ProxyContainerItems
 	if (GetNetMode() == NM_Client)
 	{
 		return ProxyContainerItems.Items.ContainsByPredicate([&Handle](const FContainerItemData& ContainerItemData)
@@ -211,5 +252,29 @@ bool UProxyContainerComponent::HasItem(int32 Handle) const
 		});
 	}
 
+	// Server has access to the origin container
 	return OriginContainer->HasItem(Handle);
+}
+
+const FContainerItemData& UProxyContainerComponent::GetItem(int32 Handle) const
+{
+	static FContainerItemData InvalidItem;
+
+	// Client has a copy of the origin items as ProxyContainerItems
+	if (GetNetMode() == NM_Client)
+	{
+		for (const FContainerItemData& ContainerItemData : ProxyContainerItems.Items)
+		{
+			if (ContainerItemData.GetHandle() == Handle)
+			{
+				return ContainerItemData;
+			}
+		}
+
+		return InvalidItem;
+	}
+
+	// Server has access to the origin container
+	NULLCHECK_SP_RETURN(OriginContainer, InvalidItem);
+	return OriginContainer->GetItem(Handle);
 }

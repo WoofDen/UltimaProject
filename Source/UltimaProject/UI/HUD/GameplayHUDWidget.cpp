@@ -7,11 +7,9 @@
 #include "UltimaProject/UI/ContainerWidget.h"
 
 // Engine includes
-#include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/PanelWidget.h"
-#include "Kismet/GameplayStatics.h"
 #include "Slate/SObjectWidget.h"
 #include "UltimaProject/Common/Globals.h"
 #include "UltimaProject/Common/InputHelpersFunctionLibrary.h"
@@ -19,6 +17,7 @@
 #include "UltimaProject/Items/ActionProcessors/ContextActionHandler.h"
 #include "UltimaProject/Items/Containers/ContainerItem.h"
 #include "UltimaProject/UI/GameLogWidget.h"
+#include "UltimaProject/UI/Admin/ItemProps/ItemDebugWidgetManager.h"
 #include "UltimaProject/UI/ContextActions/ContextActionsWidget.h"
 
 FVector2D UGameplayHUDWidget::GetNewContainerPosition(const UUserWidget* ContainerWidget,
@@ -88,6 +87,14 @@ void UGameplayHUDWidget::NativeConstruct()
 	{
 		InteractionsPanel->ClearChildren();
 	}
+
+	ItemDebugManager = MakeShared<FItemDebugWidgetManager>();
+}
+
+void UGameplayHUDWidget::NativeDestruct()
+{
+	ItemDebugManager.Reset();
+	Super::NativeDestruct();
 }
 
 void UGameplayHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -95,6 +102,13 @@ void UGameplayHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 	Super::NativeTick(MyGeometry, InDeltaTime);
 
 	UpdateContextMenu();
+
+#if WITH_EDITOR
+	if (ItemDebugManager.IsValid())
+	{
+		ItemDebugManager->Tick(Cast<AUPPlayerController>(GetOwningPlayer()));
+	}
+#endif
 }
 
 void UGameplayHUDWidget::AddInteractionWidget(UUserWidget* InteractionWidget)
@@ -108,42 +122,18 @@ void UGameplayHUDWidget::AddInteractionWidget(UUserWidget* InteractionWidget)
 	}
 }
 
-FItemDataVariation UGameplayHUDWidget::GetItemUnderCursor(const AUPPlayerController* PC) const
+FItemDataVariation UGameplayHUDWidget::GetItemUnderCursor(const AUPPlayerController* PC)
 {
 	FItemDataVariation Result;
 
 	// Check for UI first
-	if (!FSlateApplication::IsInitialized())
+	UGameplayHUDWidget* HUD = PC->GetGameplayHUD();
+	if (HUD && HUD->FocusedContainerItem.IsValid())
 	{
+		Result.ContainerComponent = HUD->FocusedContainerItem->GetContainerComponent();
+		Result.ContainerItemHandle = HUD->FocusedContainerItem->GetContainerItemHandle();
+
 		return Result;
-	}
-
-	const FVector2D CursorPosition = FSlateApplication::Get().GetCursorPos();
-
-	FWidgetPath WidgetPath = FSlateApplication::Get().LocateWindowUnderMouse(
-		CursorPosition,
-		FSlateApplication::Get().GetInteractiveTopLevelWindows(),
-		false
-	);
-
-	// Traverse from deepest widget to the root.
-	for (int32 i = WidgetPath.Widgets.Num() - 1; i >= 0; --i)
-	{
-		const TSharedRef<SWidget>& SlateWidget =
-			WidgetPath.Widgets[i].Widget;
-
-		if (SlateWidget->GetType() == FName("SObjectWidget"))
-		{
-			TSharedRef<SObjectWidget> ObjectWidget = StaticCastSharedRef<SObjectWidget>(SlateWidget);
-
-			if (UContainerItem* ContainerItem = Cast<UContainerItem>(ObjectWidget->GetWidgetObject()))
-			{
-				Result.ContainerComponent = ContainerItem->GetContainerComponent();
-				Result.ContainerItemHandle = ContainerItem->GetContainerItemHandle();
-
-				return Result;
-			}
-		}
 	}
 
 	// If no UI item below cursor, check for interactable actor
@@ -291,6 +281,11 @@ void UGameplayHUDWidget::CloseContainerWidget(UContainerComponent* ContainerComp
 	}
 
 	LastOpenedContainerPosition -= ContainerOffsetStep;
+}
+
+void UGameplayHUDWidget::SetFocusedContainerItem(UContainerItem* ContainerItem)
+{
+	FocusedContainerItem = ContainerItem;
 }
 
 void UGameplayHUDWidget::GameLog(APlayerController* PlayerController, FText Text, bool bReplicate, const FString& LogFormat)

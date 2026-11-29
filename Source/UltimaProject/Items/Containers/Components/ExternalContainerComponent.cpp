@@ -76,10 +76,25 @@ bool UExternalContainerComponent::Heartbeat_Implementation(int64 CurrentTime, in
 		return true;
 	}
 
-	bool bResult = true;
-	for (auto& ItemData : ContainerItems.Items)
+	// Snapshot handles: processors may destroy/spawn items, which mutates (and reallocates) ContainerItems.Items.
+	// Never keep references into the array across a processor call.
+	TArray<int32> Handles;
+	Handles.Reserve(ContainerItems.Items.Num());
+	for (const FContainerItemData& ItemData : ContainerItems.Items)
 	{
-		const UItemDataAsset* ItemStaticData = ItemData.GetItemData().GetStaticData();
+		Handles.Add(ItemData.GetHandle());
+	}
+
+	bool bResult = true;
+	for (const int32 Handle : Handles)
+	{
+		// Could have been removed by a previous processor call
+		if (!HasItem(Handle))
+		{
+			continue;
+		}
+
+		const UItemDataAsset* ItemStaticData = GetItem(Handle).GetItemData().GetStaticData();
 		if (!ItemStaticData)
 		{
 			bResult = false;
@@ -99,7 +114,7 @@ bool UExternalContainerComponent::Heartbeat_Implementation(int64 CurrentTime, in
 			continue;
 		}
 
-		bResult &= ProcessorInstance->ProcessHeartbeat(ItemData, CurrentTime, TimePassed);
+		bResult &= ProcessorInstance->ProcessHeartbeat(this, Handle, CurrentTime, TimePassed);
 	}
 
 	return bResult;

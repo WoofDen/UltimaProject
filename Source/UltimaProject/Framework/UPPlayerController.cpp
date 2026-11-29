@@ -210,6 +210,9 @@ void AUPPlayerController::TryCloseContainer(UContainerComponent* ContainerCompon
 
 UProxyContainerComponent* AUPPlayerController::GetProxyContainerComponent(class UExternalContainerComponent* ContainerComponent)
 {
+	// OpenedProxyContainers is server only var.
+	check(GetOwner() && GetOwner()->HasAuthority());
+
 	UProxyContainerComponent** Result = OpenedProxyContainers.Find(ContainerComponent);
 	if (Result != nullptr)
 	{
@@ -265,7 +268,10 @@ void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IContainerOwnerI
 		UProxyContainerComponent* ProxyContainerComponent = nullptr;
 		OpenedProxyContainers.RemoveAndCopyValue(ContainerComponent, ProxyContainerComponent);
 
-		ProxyContainerComponent->DestroyComponent();
+		if (ProxyContainerComponent)
+		{
+			ProxyContainerComponent->DestroyComponent();
+		}
 	}
 
 	ClientForceCloseContainer(ContainerComponent);
@@ -302,7 +308,27 @@ void AUPPlayerController::ServerCloseProxyContainer_Implementation(UContainerCom
 void AUPPlayerController::ServerOpenProxyContainer_Implementation(UContainerComponent* ContainerComponent)
 {
 	NULLCHECK(ContainerComponent);
-	UProxyContainerComponent* ProxyContainer = NewObject<UProxyContainerComponent>(this);;
+
+	// Never trust the client: only in-world containers are proxied, and only when reachable
+	if (!ContainerComponent->IsA<UExternalContainerComponent>())
+	{
+		UE_LOG(LogController, Warning, TEXT("ServerOpenProxyContainer: %s is not an external container"), *GetNameSafe(ContainerComponent));
+		return;
+	}
+
+	if (!ContainerComponent->IsAccessible(this))
+	{
+		ClientForceCloseContainer(ContainerComponent);
+		return;
+	}
+
+	// Already opened - don't create (and leak) a second proxy
+	if (OpenedProxyContainers.Contains(ContainerComponent))
+	{
+		return;
+	}
+
+	UProxyContainerComponent* ProxyContainer = NewObject<UProxyContainerComponent>(this);
 
 	ProxyContainer->InitializeServer(this, ContainerComponent);
 	ProxyContainer->RegisterComponent();
@@ -492,14 +518,14 @@ void AUPPlayerController::HandleRelocateItem(UContainerComponent* SourceContaine
 
 	UUPAbilitySystemComponent* ASC = GetAbilitySystemComponent();
 	NULLCHECK(ASC);
-	
+
 	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
 	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer->GetOriginContainer(), ContainerItemHandle);
 
 	FGameplayAbilityTargetData_RelocateOperation* RelocateDataPtr = new FGameplayAbilityTargetData_RelocateOperation();
 	RelocateDataPtr->ItemAmount = ItemAmount;
 	RelocateDataPtr->TargetContainer = TargetContainer->GetOriginContainer();
-	
+
 	FGameplayAbilityTargetDataHandle Handle;
 	Handle.Add(InteractDataPtr);
 	Handle.Add(RelocateDataPtr);

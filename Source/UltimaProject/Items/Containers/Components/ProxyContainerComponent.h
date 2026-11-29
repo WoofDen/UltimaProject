@@ -6,7 +6,7 @@
 #include "UltimaProject/Items/Containers/ContainerComponent.h"
 #include "ProxyContainerComponent.generated.h"
 
-/** 
+/**
  * Proxies are local player representation of external containers
  * When a player opens an external container (a chest) a temporary proxy container is created and provides its replicated content as long as it is open
  * The items array will be always empty there to avoid dupe risks
@@ -23,18 +23,26 @@ class ULTIMAPROJECT_API UProxyContainerComponent : public UContainerComponent
 	void OnRep_OwnerController();
 
 	UFUNCTION()
-	void OnRep_ProxyContainerItems();
-
-	UFUNCTION()
 	void OnOriginContainerItemsChanged();
 
 	UFUNCTION()
 	void OnOriginContainerItemChanged(int32 Handle);
 
-	UPROPERTY(Transient, Replicated, ReplicatedUsing=OnRep_ProxyContainerItems)
+	UFUNCTION()
+	void OnOriginLiquidsChanged();
+
+	// Copies of the origin container content. Client notifications are driven by the FastArray callbacks
+	// ( PostReplicatedAdd/Change, PreReplicatedRemove ), so no OnRep is used to avoid double notifications
+	UPROPERTY(Transient, Replicated)
 	FContainerItemArray ProxyContainerItems;
 
+	UPROPERTY(Transient, Replicated)
+	FContainerLiquidArray ProxyLiquidsData;
+
 	bool bInitialized = false;
+
+	void BindOriginContainer();
+	void UnbindOriginContainer();
 
 protected:
 	UPROPERTY(Replicated, ReplicatedUsing=OnRep_OriginContainer)
@@ -53,7 +61,7 @@ public:
 
 	// UActorComponent
 	virtual void BeginPlay() override;
-	virtual void BeginDestroy() override;
+	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
 	// ~UActorComponent
 
 	// UContainerComponent
@@ -67,9 +75,13 @@ protected:
 	                                        uint32 AmountToMove = UINT32_MAX) override;
 
 	// Container->World
-	virtual FItemTransactionResult MoveItem(int32 Handle, AItem* OutItem, uint32 AmountToMove = UINT32_MAX) override;
+	virtual FItemTransactionResult MoveItem(int32 Handle, AItem*& OutItem, uint32 AmountToMove = UINT32_MAX) override;
+
+	// Container->Container liquid move
+	virtual FItemTransactionResult MoveLiquid(UContainerComponent* SourceContainer, float SourceAmountReal) override;
 
 	virtual bool HasItem(int32 Handle) const override;
+	virtual const FContainerItemData& GetItem(int32 Handle) const override;
 	virtual UContainerComponent* GetOriginContainer() override;
 	virtual TSubclassOf<UContainerWidget> GetContainerWidgetClass() const override;
 	virtual FVector GetContainerOrigin() const override;
@@ -77,6 +89,9 @@ protected:
 
 public:
 	virtual TArray<FContainerItemData> GetItemsForDisplay(AController* InstigatorController) override;
+	virtual const TArray<FContainerLiquidData>& GetLiquids() const override;
+	virtual float GetLiquidCapacity() override;
+	virtual bool CanStoreLiquids() const override;
 
 	// ~UContainerComponent
 };

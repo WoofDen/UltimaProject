@@ -51,7 +51,10 @@ protected:
 
 public:
 	virtual bool ProcessHeartbeat(AItem* WorldItem, int64 CurrentTime, int32 TimePassed);
-	virtual bool ProcessHeartbeat(FContainerItemData& ItemData, int64 CurrentTime, int32 TimePassed);
+	// Processes a container item addressed by handle.
+	// Never pass references into container arrays here: the BP implementation may Destroy/Spawn items,
+	// which reallocates the array, and the BlueprintNativeEvent thunk writes the ref param back after the call.
+	virtual bool ProcessHeartbeat(UContainerComponent* Container, int32 Handle, int64 CurrentTime, int32 TimePassed);
 
 	static UHeartbeatItemProcessor* GetInstance(const UClass* InstanceClass, bool bCreateIfMissing = true);
 };
