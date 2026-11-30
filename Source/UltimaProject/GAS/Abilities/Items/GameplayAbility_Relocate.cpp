@@ -95,8 +95,11 @@ void UGameplayAbility_Relocate::OnInteractionFinished()
 		CancelAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), true);
 		return;
 	}
+	
+	AUPPlayerController* PC = Cast<AUPPlayerController>(GetCurrentActorInfo()->PlayerController.Get());
 
 	Data.TargetContainer->RelocateItem(
+		PC,
 		InteractionTargetData.ItemDataVariation.ContainerComponent.Get(),
 		InteractionTargetData.ItemDataVariation.ContainerItemHandle,
 		Data.ItemAmount

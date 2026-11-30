@@ -31,6 +31,9 @@ protected:
 	// How fast the whole item loses temperature per second
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Temperature")
 	float ThermalExchangeCoefficient = 0.01f;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Temperature")
+	float ContainerThermalExchangeCoefficient = 0.01f;
 
 	float CalculateProp(float Current, float Target, float SpeedPerMinute, uint64 TimePassed);
 

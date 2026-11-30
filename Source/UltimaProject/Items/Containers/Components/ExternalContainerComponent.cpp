@@ -4,7 +4,9 @@
 #include "ExternalContainerComponent.h"
 
 #include "Net/UnrealNetwork.h"
+#include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Items/Common/ItemFactoryHelper.h"
+#include "UltimaProject/UI/HUD/GameplayHUDWidget.h"
 #include "UltimaProject/World/HeartbeatSystem/HeartbeatItemProcessor.h"
 
 UExternalContainerComponent::UExternalContainerComponent()
@@ -65,6 +67,26 @@ bool UExternalContainerComponent::IsEmpty() const
 {
 	// Items are not replicated to clients for external containers
 	return bIsExplicitlyEmpty;
+}
+
+bool UExternalContainerComponent::CanStoreItem_Implementation(const AController* Instigator, const FItemDataVariation& ItemVariation) const
+{
+	if (!Super::CanStoreItem_Implementation(Instigator, ItemVariation) || !ItemVariation.IsValid())
+	{
+		return false;
+	}
+
+	const UItemDataAsset* ItemData = ItemVariation.GetStaticData();
+	NULLCHECK_RETURN(ItemData, false);
+
+	bool bFilterPass = ItemStaticFilter.IsEmpty() || ItemStaticFilter.Contains(ItemData);
+
+	if (!bFilterPass)
+	{
+		UGameplayHUDWidget::GameLog(this, TEXT("Can't put it here."), true, UP::LogStyle::Error);
+	}
+
+	return bFilterPass;
 }
 
 bool UExternalContainerComponent::Heartbeat_Implementation(int64 CurrentTime, int32 TimePassed)

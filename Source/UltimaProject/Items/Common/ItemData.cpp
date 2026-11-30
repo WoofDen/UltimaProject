@@ -15,6 +15,11 @@ FItemDataVariation::FItemDataVariation(UContainerComponent* InContainerComponent
 	ContainerItemHandle = InContainerItemHandle;
 }
 
+FItemDataVariation::FItemDataVariation(const FContainerItemData& ContainerItemData)
+	: FItemDataVariation(ContainerItemData.GetContainerComponent(), ContainerItemData.GetHandle())
+{
+}
+
 const UItemDataAsset* FItemDataVariation::GetStaticData() const
 {
 	if (Item.IsValid())

@@ -42,5 +42,5 @@ public:
 	UContainerComponent* GetContainerComponent() const;
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure)
-	TScriptInterface<IContainerOwnerInterface> GetContainerInterface() const;
+	TScriptInterface<IStorageActorInterface> GetContainerInterface() const;
 };

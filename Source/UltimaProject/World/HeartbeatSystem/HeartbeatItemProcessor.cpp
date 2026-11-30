@@ -51,7 +51,12 @@ bool UHeartbeatItemProcessor::ProcessTemperature(FItemData& ItemData, const FIte
 {
 	// Temperature
 	const float CurrentTemperature = ItemData.GetNumericProp(EItemNumericProperty::Temperature);
-	const float NewTemperature = CalculateTemperature(AmbientTemperature, CurrentTemperature, ThermalExchangeCoefficient, TimePassed);
+
+	const float ExchangeCoefficient = ItemDataLocation.IsWorldItem()
+		                                  ? ThermalExchangeCoefficient
+		                                  : ContainerThermalExchangeCoefficient;
+
+	const float NewTemperature = CalculateTemperature(AmbientTemperature, CurrentTemperature, ExchangeCoefficient, TimePassed);
 	ItemData.SetNumericProp(EItemNumericProperty::Temperature, NewTemperature);
 
 	return true;
@@ -60,7 +65,7 @@ bool UHeartbeatItemProcessor::ProcessTemperature(FItemData& ItemData, const FIte
 bool UHeartbeatItemProcessor::ProcessHumidity(FItemData& ItemData, const FItemDataVariation& ItemLocation, int32 TimePassed)
 {
 	const float CurrentHumidityLevel = ItemData.GetNumericProp(EItemNumericProperty::Humidity);
-	
+
 	float MinHumidity, MaxHumidity;
 	UItemsFunctionLibrary::GetPropRange(ItemData, EItemNumericProperty::Humidity, MinHumidity, MaxHumidity);
 
@@ -80,7 +85,7 @@ bool UHeartbeatItemProcessor::ProcessHumidity(FItemData& ItemData, const FItemDa
 			const float SoakResult = SoakAmountReal / SoakCapacity;
 			const float HumidityDelta = HumidityGrowRate * SoakResult * TimePassed;
 			const float HumidityNewValue = FMath::Clamp(CurrentHumidityLevel + HumidityDelta, MinHumidity, MaxHumidity);
-			
+
 			ItemData.SetNumericProp(EItemNumericProperty::Humidity, HumidityNewValue);
 
 			return true;

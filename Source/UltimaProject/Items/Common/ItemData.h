@@ -6,6 +6,7 @@
 #include "UObject/Object.h"
 #include "ItemData.generated.h"
 
+struct FContainerItemData;
 class UContextActionHandler;
 
 UENUM(BlueprintType)
@@ -37,6 +38,7 @@ struct FItemDataVariation
 
 	FItemDataVariation(AItem* WorldItem);
 	FItemDataVariation(UContainerComponent* InContainerComponent, int32 InContainerItemHandle);
+	FItemDataVariation(const FContainerItemData& ContainerItemData);
 
 	UPROPERTY(BlueprintReadOnly)
 	TWeakObjectPtr<AItem> Item;
@@ -68,18 +70,18 @@ struct FItemDataVariation
 	const struct FItemData& GetItemData() const;
 };
 
-USTRUCT()
+USTRUCT(BlueprintType)
 struct FItemProperties
 {
 	GENERATED_BODY()
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite)
 	TArray<EItemNumericProperty> PropertyKeys;
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite)
 	TArray<float> PropertyValues;
 
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FLiquidDescriptor SolidSubstance;
 
 	bool operator==(const FItemProperties& Other) const
@@ -98,7 +100,7 @@ struct FItemInstanceData
 	FItemInstanceData();
 	FItemInstanceData(uint32 InAmount);
 
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FItemProperties Properties;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)

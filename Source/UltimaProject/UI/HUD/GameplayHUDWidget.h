@@ -86,6 +86,8 @@ protected:
 
 public:
 	static void GameLog(APlayerController* PlayerController, const wchar_t* Text, bool bReplicate, const FString& LogFormat);
+	
+	static void GameLog(const UObject* WorldContextObject, const wchar_t* Text, bool bReplicate, const FString& LogFormat);
 
 	UFUNCTION(BlueprintCallable)
 	static void GameLog(APlayerController* PlayerController, FText Text, bool bReplicate, const FString& LogFormat);

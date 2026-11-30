@@ -41,7 +41,7 @@ public:
 	virtual TArray<FContainerItemData> GetItemsForDisplay(AController* InstigatorController) override;
 	virtual void OnClientContainerClosed(AUPPlayerController* Instigator) override;
 	virtual void OnClientReady() override;
-	virtual bool CanStoreItem(const AController* Instigator, const AItem* Item) const override;
+	virtual bool CanStoreItem_Implementation(const AController* Instigator, const FItemDataVariation& ItemVariation) const override;
 	virtual FVector GetContainerOrigin() const override;
 	// ~UContainerComponent
 

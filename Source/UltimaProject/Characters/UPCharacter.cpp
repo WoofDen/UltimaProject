@@ -30,6 +30,14 @@ UContainerComponent* AUPCharacter::GetMainContainerComponent_Implementation() co
 	return InventoryComponent;
 }
 
+TArray<UContainerComponent*> AUPCharacter::GetContainerComponents_Implementation() const
+{
+	TArray<UContainerComponent*> Result;
+	Result.Add(GetMainContainerComponent_Implementation());
+
+	return Result;
+}
+
 // Sets default values
 AUPCharacter::AUPCharacter()
 {

@@ -20,7 +20,7 @@
 class UInventoryComponent;
 
 UCLASS(Blueprintable, BlueprintType)
-class ULTIMAPROJECT_API AUPCharacter : public ACharacter, public IContainerOwnerInterface
+class ULTIMAPROJECT_API AUPCharacter : public ACharacter, public IStorageActorInterface
 {
 	GENERATED_BODY()
 
@@ -90,6 +90,7 @@ public:
 
 	// IContainerInterface
 	virtual UContainerComponent* GetMainContainerComponent_Implementation() const override;
+	virtual TArray<UContainerComponent*> GetContainerComponents_Implementation() const override;
 	// ~IContainerInterface
 
 #pragma endregion

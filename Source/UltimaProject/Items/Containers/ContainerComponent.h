@@ -3,10 +3,9 @@
 // Engine includes
 #include "ContainerCategoriesDataAsset.h"
 #include "ContainerTypes.h"
-#include "Interfaces/ContainerOwnerInterface.h"
+#include "Interfaces/StorageActorInterface.h"
 #include "Net/Serialization/FastArraySerializer.h"
 #include "UltimaProject/Items/Common/ItemData.h"
-#include "UltimaProject/World/HeartbeatSystem/HeartbeatInterface.h"
 
 // Generated include
 #include "ContainerComponent.generated.h"
@@ -206,20 +205,6 @@ class UContainerComponent :
 	friend class UProxyContainerComponent;
 	friend class UHeartbeatItemProcessor;
 
-	// mutable TWeakObjectPtr<UContainerCategoriesDataAsset> CategoryDataAssetCache;
-
-	// Creates A NEW item and adds to container
-	virtual FItemTransactionResult AddItem(FItemDataDefinition& ItemDataDefinition);
-
-	// Adds an existing item ( UItemData ) to container
-	virtual FItemTransactionResult AddItem(FItemData&& ItemData);
-
-	// Adds an existing item ( UItemData ) to container, returns FContainerItemData
-	virtual FItemTransactionResult AddItem(FItemData&& ItemData, int32& ResultHandle);
-	virtual bool RemoveItem(FContainerItemData& ItemData);
-
-	static const TCHAR* EnumToString(EContainerCategory Category);
-
 protected:
 	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_Category)
 	EContainerCategory Category = EContainerCategory::None;
@@ -248,13 +233,6 @@ protected:
 	// When all the essential data was replicated
 	virtual void OnClientReady();
 
-	// UActorComponent
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-	virtual bool ReplicateSubobjects(class UActorChannel* Channel, class FOutBunch* Bunch, FReplicationFlags* RepFlags) override;
-	// ~UActorComponent
-
 	UContainerCategoriesDataAsset* GetCategoryData() const;
 
 	UFUNCTION(BlueprintCallable, BlueprintPure)
@@ -280,6 +258,13 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FOnLiquidsChanged OnLiquidsChanged;
+	
+	// UActorComponent
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual bool ReplicateSubobjects(class UActorChannel* Channel, class FOutBunch* Bunch, FReplicationFlags* RepFlags) override;
+	// ~UActorComponent
 
 	virtual void OnClientOpened(class AUPPlayerController* Instigator);
 	virtual void OnClientContainerClosed(class AUPPlayerController* Instigator);
@@ -317,7 +302,7 @@ public:
 
 	// Get container location
 	virtual FVector GetContainerOrigin() const;
-	IContainerOwnerInterface* GetOwnerInterface() const;
+	IStorageActorInterface* GetOwnerInterface() const;
 	int32 GenerateItemHandle();
 
 #pragma region Accessors
@@ -343,6 +328,18 @@ public:
 #pragma region Server low-level ITEM transactions
 
 protected:
+	// Creates A NEW item and adds to container
+	virtual FItemTransactionResult AddItem(FItemDataDefinition& ItemDataDefinition);
+
+	// Adds an existing item ( UItemData ) to container
+	virtual FItemTransactionResult AddItem(FItemData&& ItemData);
+
+	// Adds an existing item ( UItemData ) to container, returns FContainerItemData
+	virtual FItemTransactionResult AddItem(FItemData&& ItemData, int32& ResultHandle);
+	virtual bool RemoveItem(FContainerItemData& ItemData);
+
+	static const TCHAR* EnumToString(EContainerCategory Category);
+
 	// Container->Container move. Calls UContainer::AddItem
 	virtual FItemTransactionResult MoveItem(UContainerComponent* SourceContainer, int32 Handle, uint32 AmountToMove = UINT32_MAX);
 
@@ -374,9 +371,11 @@ public:
 	// Find a position nearby where we can safely drop an item
 	bool FindDropTransform(FTransform& Result) const;
 
-	// TODO split the logic - HasAccess to the container and HasAccess to the item
-	// Check can we move an external actor item to this container
-	virtual bool CanStoreItem(const AController* Instigator, const AItem* Item) const;
+	// Perform internal validation of item operation
+	// All excess factors ( distance, visibility, container accessibility ) are made by GA
+	// Used for capacity checks, item filtering, etc
+	UFUNCTION(BlueprintNativeEvent)
+	bool CanStoreItem(const AController* Instigator, const FItemDataVariation& ItemVariation) const;
 
 	virtual bool CanStoreLiquids() const;
 
@@ -393,10 +392,10 @@ public:
 public:
 	// Add item from an in-world actor
 	// World->Container
-	void StoreItem(AItem* WorldItem, uint32 Amount);
+	void StoreItem(AUPPlayerController* PC, AItem* WorldItem, uint32 Amount);
 
 	// Container->Container
-	void RelocateItem(UContainerComponent* SourceContainer, int32 Handle, uint32 Amount);
+	void RelocateItem(AUPPlayerController* PC, UContainerComponent* SourceContainer, int32 Handle, uint32 Amount);
 
 	// Container->World
 	UFUNCTION(BlueprintCallable)

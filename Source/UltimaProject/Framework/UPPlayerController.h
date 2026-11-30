@@ -72,6 +72,8 @@ public:
 public:
 	bool IsContainerOpened(const UContainerComponent* ContainerComponent) const;
 
+	void TryOpenStorage(const IStorageActorInterface* StorageInterface) const;
+
 	void TryOpenContainer(UContainerComponent* ContainerComponent, EContainerRelationType Relation);
 	void TryCloseContainer(UContainerComponent* ContainerComponent);
 
@@ -82,7 +84,7 @@ private:
 
 	void UpdateContainerAccessibility();
 
-	void OnOpenedContainerAccessibilityUpdated(IContainerOwnerInterface* ContainerInterface);
+	void OnOpenedContainerAccessibilityUpdated(IStorageActorInterface* ContainerInterface);
 
 	// Reliable: a dropped open/close would leave the client UI and the server proxy out of sync (or leak a proxy)
 	UFUNCTION(Server, Reliable)

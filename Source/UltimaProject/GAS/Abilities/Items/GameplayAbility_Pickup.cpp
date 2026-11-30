@@ -37,7 +37,7 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	}
 
 	// Check the container is accessible
-	IContainerOwnerInterface* ContainerOwnerInterface = Data.TargetContainer->GetOwnerInterface();
+	IStorageActorInterface* ContainerOwnerInterface = Data.TargetContainer->GetOwnerInterface();
 	NULLCHECK_RETURN(ContainerOwnerInterface, false);
 
 	AUPPlayerController* PC = Cast<AUPPlayerController>(GetActorInfo().PlayerController);
@@ -57,11 +57,37 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 		UGameplayHUDWidget::GameLog(PC, TEXT("Too far"), false, UP::LogStyle::Warning);
 		return false;
 	}
+	
+	// Visibility check
+	UWorld* World = GetWorld();
+	AActor* AvatarActor = GetAvatarActorFromActorInfo();
+
+	NULLCHECK_RETURN(AvatarActor, false);
+	NULLCHECK_RETURN(World, false);
+
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(GetAvatarActorFromActorInfo());
+	Params.AddIgnoredActor(Item);
+
+	FHitResult Result;
+	// move trace a bit up to avoid ground collision
+	const FVector TraceEnd = Item->GetActorLocation() + FVector(0, 0, 1.f);
+	const bool bHasObstacle = World->LineTraceSingleByChannel(
+		Result,
+		AvatarActor->GetActorLocation(),
+		TraceEnd,
+		ECC_Visibility,
+		Params
+	);
+	if (bHasObstacle)
+	{
+		return false;
+	}
 
 	// If item itself is a container, do not allow pickup unless its empty
-	if (Item->Implements<UContainerOwnerInterface>())
+	if (Item->Implements<UStorageActorInterface>())
 	{
-		if (UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(Item))
+		if (UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetMainContainerComponent(Item))
 		{
 			if (!ContainerComponent->IsEmpty())
 			{
@@ -78,8 +104,11 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 void UGameplayAbility_Pickup::PickupItemInternal()
 {
 	check(K2_HasAuthority()); // Server only
+	
+	AUPPlayerController* PC = Cast<AUPPlayerController>(GetCurrentActorInfo()->PlayerController.Get());
 
 	Data.TargetContainer->StoreItem(
+		PC,
 		InteractionTargetData.ItemDataVariation.Item.Get(),
 		Data.ItemAmount
 	);

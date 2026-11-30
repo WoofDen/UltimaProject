@@ -23,7 +23,7 @@ void UDisposableContainerComponent::DisposeContainer()
 		AUPPlayerController* PC = PawnOwner->GetController<AUPPlayerController>();
 		NULLCHECK(PC);
 
-		IContainerOwnerInterface* ContainerOwnerInterface = GetOwnerInterface();
+		IStorageActorInterface* ContainerOwnerInterface = GetOwnerInterface();
 		NULLCHECK(ContainerOwnerInterface);
 
 		PC->TryCloseContainer(this);
@@ -107,8 +107,9 @@ void UDisposableContainerComponent::OnClientReady()
 	}
 }
 
-bool UDisposableContainerComponent::CanStoreItem(const AController* Instigator, const AItem* Item) const
+bool UDisposableContainerComponent::CanStoreItem_Implementation(const AController* Instigator, const FItemDataVariation& ItemVariation) const
 {
+	// Disposable containers can't store anything but the items they were initialized with
 	return false;
 }
 

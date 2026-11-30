@@ -25,7 +25,7 @@ bool UGameplayAbility_Drop::CanPerformDrop() const
 	UContainerComponent* SourceContainer = InteractionTargetData.ItemDataVariation.ContainerComponent.Get();
 	NULLCHECK_RETURN(SourceContainer, false);
 
-	IContainerOwnerInterface* ContainerOwnerInterface = SourceContainer->GetOwnerInterface();
+	IStorageActorInterface* ContainerOwnerInterface = SourceContainer->GetOwnerInterface();
 	NULLCHECK_RETURN(ContainerOwnerInterface, false);
 
 	const AUPPlayerController* PC = Cast<AUPPlayerController>(GetActorInfo().PlayerController);

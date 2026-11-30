@@ -16,7 +16,7 @@
 #include "UltimaProject/Items/Containers/Components/ExternalContainerComponent.h"
 #include "UltimaProject/Items/Containers/Components/InventoryComponent.h"
 #include "UltimaProject/Items/Containers/Components/ProxyContainerComponent.h"
-#include "UltimaProject/Items/Containers/Interfaces/ContainerOwnerInterface.h"
+#include "UltimaProject/Items/Containers/Interfaces/StorageActorInterface.h"
 #include "UltimaProject/UI/HUD/CursorWidget.h"
 #include "UltimaProject/UI/HUD/GameplayHUDWidget.h"
 #include "UltimaProject/UI/Interfaces/HoverListenerInterface.h"
@@ -139,6 +139,18 @@ bool AUPPlayerController::IsContainerOpened(const UContainerComponent* Container
 	return OpenedContainers.Contains(const_cast<UContainerComponent*>(ContainerComponent));
 }
 
+void AUPPlayerController::TryOpenStorage(const IStorageActorInterface* StorageInterface) const
+{
+	check(!HasAuthority());
+	NULLCHECK(StorageInterface);
+	
+	auto Containers = StorageInterface->Execute_GetContainerComponents(StorageInterface->_getUObject());
+	if (!Containers.Num())
+	{
+		return;
+	}
+}
+
 void AUPPlayerController::TryOpenContainer(UContainerComponent* ContainerComponent,
                                            EContainerRelationType Relation)
 {
@@ -146,7 +158,7 @@ void AUPPlayerController::TryOpenContainer(UContainerComponent* ContainerCompone
 	NULLCHECK(GameplayHUDWidgetInstance);
 	check(!HasAuthority()); // Client only
 
-	IContainerOwnerInterface* ContainerInterface = ContainerComponent->GetOwnerInterface();
+	IStorageActorInterface* ContainerInterface = ContainerComponent->GetOwnerInterface();
 	NULLCHECK(ContainerInterface);
 
 	// Already opened or is not reachable
@@ -186,7 +198,7 @@ void AUPPlayerController::TryCloseContainer(UContainerComponent* ContainerCompon
 	NULLCHECK(ContainerComponent);
 	check(!HasAuthority()); // Client only
 
-	IContainerOwnerInterface* ContainerInterface = ContainerComponent->GetOwnerInterface();
+	IStorageActorInterface* ContainerInterface = ContainerComponent->GetOwnerInterface();
 
 	if (!IsContainerOpened(ContainerComponent))
 	{
@@ -243,14 +255,14 @@ void AUPPlayerController::UpdateContainerAccessibility()
 	}
 }
 
-void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IContainerOwnerInterface* ContainerInterface)
+void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IStorageActorInterface* ContainerInterface)
 {
 	NULLCHECK(ContainerInterface);
 	check(HasAuthority()); // Server only
 
 	UObject* ContainerInterfaceObject = Cast<UObject>(ContainerInterface);
 
-	UContainerComponent* ContainerComponent = IContainerOwnerInterface::Execute_GetMainContainerComponent(
+	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetMainContainerComponent(
 		ContainerInterfaceObject);
 
 	if (ContainerComponent->IsAccessible(this))

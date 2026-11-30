@@ -315,3 +315,20 @@ void UGameplayHUDWidget::GameLog(APlayerController* PlayerController, const wcha
 {
 	GameLog(PlayerController, FText::FromString(Text), bReplicate, LogFormat);
 }
+
+void UGameplayHUDWidget::GameLog(const UObject* WorldContextObject, const wchar_t* Text, bool bReplicate, const FString& LogFormat)
+{
+	if (!WorldContextObject)
+	{
+		return;
+	}
+
+	const UWorld* World = WorldContextObject->GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	APlayerController* PC = World->GetFirstPlayerController();
+	GameLog(PC, Text, bReplicate, LogFormat);
+}

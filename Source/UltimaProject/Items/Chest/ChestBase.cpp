@@ -17,3 +17,11 @@ UContainerComponent* AChestBase::GetMainContainerComponent_Implementation() cons
 {
 	return ContainerComponent;
 }
+
+TArray<UContainerComponent*> AChestBase::GetContainerComponents_Implementation() const
+{
+	TArray<UContainerComponent*> Result;
+	Result.Add(GetMainContainerComponent_Implementation());
+
+	return Result;
+}

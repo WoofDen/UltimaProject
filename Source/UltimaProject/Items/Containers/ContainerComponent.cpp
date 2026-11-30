@@ -1005,41 +1005,13 @@ const TArray<FContainerLiquidData>& UContainerComponent::GetLiquids() const
 	return LiquidsData.Liquids;
 }
 
-IContainerOwnerInterface* UContainerComponent::GetOwnerInterface() const
+IStorageActorInterface* UContainerComponent::GetOwnerInterface() const
 {
-	return Cast<IContainerOwnerInterface>(GetOwner());
+	return Cast<IStorageActorInterface>(GetOwner());
 }
 
-bool UContainerComponent::CanStoreItem(const AController* Instigator, const AItem* Item) const
+bool UContainerComponent::CanStoreItem_Implementation(const AController* Instigator, const FItemDataVariation& ItemVariation) const
 {
-	NULLCHECK_RETURN(Instigator, false);
-	NULLCHECK_RETURN(Item, false);
-
-	APawn* Pawn = Instigator->GetPawn();
-	UWorld* World = GetWorld();
-	NULLCHECK_RETURN(Pawn, false);
-	NULLCHECK_RETURN(World, false);
-
-	// Visibility check
-	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Pawn);
-	Params.AddIgnoredActor(Item);
-
-	FHitResult Result;
-	// move trace a bit up to avoid ground collision
-	const FVector TraceEnd = Item->GetActorLocation() + FVector(0, 0, 1.f);
-	const bool bHasObstacle = World->LineTraceSingleByChannel(
-		Result,
-		Pawn->GetActorLocation(),
-		TraceEnd,
-		ECC_Visibility,
-		Params
-	);
-	if (bHasObstacle)
-	{
-		return false;
-	}
-
 	return true;
 }
 
@@ -1079,16 +1051,38 @@ bool UContainerComponent::IsEmpty() const
 	return GetNumItems() == 0;
 }
 
-void UContainerComponent::StoreItem(AItem* WorldItem, uint32 Amount)
+void UContainerComponent::StoreItem(AUPPlayerController* PC, AItem* WorldItem, uint32 Amount)
 {
 	check(GetOwner() && GetOwner()->HasAuthority());
+	NULLCHECK(PC);
+
+	FItemDataVariation ItemVariation(WorldItem);
+	if (!CanStoreItem(PC, ItemVariation))
+	{
+		return;
+	}
 
 	MoveItem(WorldItem, Amount);
 }
 
-void UContainerComponent::RelocateItem(UContainerComponent* SourceContainer, int32 Handle, uint32 Amount)
+void UContainerComponent::RelocateItem(AUPPlayerController* PC, UContainerComponent* SourceContainer, int32 Handle, uint32 Amount)
 {
 	check(GetOwner() && GetOwner()->HasAuthority());
+
+	NULLCHECK(PC);
+	NULLCHECK(SourceContainer);
+
+	FContainerItemData ContainerItem = SourceContainer->GetItem(Handle);
+	if (!ContainerItem.IsValid())
+	{
+		return;
+	}
+
+	FItemDataVariation ItemVariation(ContainerItem);
+	if (!CanStoreItem(PC, ItemVariation))
+	{
+		return;
+	}
 
 	MoveItem(SourceContainer, Handle, Amount);
 }
