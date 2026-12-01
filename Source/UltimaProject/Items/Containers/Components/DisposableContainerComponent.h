@@ -48,6 +48,6 @@ public:
 	UFUNCTION(BlueprintCallable)
 	static UDisposableContainerComponent* CreateDisposableContainer(APlayerController* OwnerController,
 	                                                                FString Name,
-	                                                                EContainerCategory ContainerCategory,
+	                                                                FContainerSettings ContainerSettings,
 	                                                                TArray<FItemDataDefinition> Items);
 };

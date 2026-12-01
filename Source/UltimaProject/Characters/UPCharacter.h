@@ -28,8 +28,8 @@ public:
 	AUPCharacter();
 
 	// AActor
-	virtual void Tick(float DeltaTime) override;
 	virtual void BeginPlay() override;
+	virtual void PostInitializeComponents() override;
 	// ~AActor
 
 	// Called to bind functionality to input
@@ -79,7 +79,7 @@ protected:
 	TObjectPtr<UInventoryComponent> InventoryComponent;
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<UInventoryComponent> InventoryComponentClass;
+	TObjectPtr<UStorageSettingsDataAsset> PlayerStorageSettings;
 
 	UFUNCTION()
 	void OnRep_InventoryComponent();
@@ -89,9 +89,11 @@ public:
 	FORCEINLINE UInventoryComponent* GetInventoryComponent() const { return InventoryComponent; };
 
 	// IContainerInterface
-	virtual UContainerComponent* GetMainContainerComponent_Implementation() const override;
-	virtual TArray<UContainerComponent*> GetContainerComponents_Implementation() const override;
+	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;
 	// ~IContainerInterface
+	
+private:
+	void InitializeInventory();
 
 #pragma endregion
 };

@@ -79,7 +79,7 @@ bool UExternalContainerComponent::CanStoreItem_Implementation(const AController*
 	const UItemDataAsset* ItemData = ItemVariation.GetStaticData();
 	NULLCHECK_RETURN(ItemData, false);
 
-	bool bFilterPass = ItemStaticFilter.IsEmpty() || ItemStaticFilter.Contains(ItemData);
+	bool bFilterPass = Settings.StaticFilters.IsEmpty() || Settings.StaticFilters.Contains(ItemData);
 
 	if (!bFilterPass)
 	{

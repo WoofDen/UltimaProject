@@ -13,7 +13,7 @@ bool UContextActionHandler_OpenContainer::HandleAction(AUPPlayerController* PC, 
 		return false;
 	}
 
-	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetMainContainerComponent(ItemVariation.Item.Get());
+	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainItemContainer);
 
 	if (PC->IsContainerOpened(ContainerComponent))
 	{
@@ -34,7 +34,7 @@ bool UContextActionHandler_OpenContainer::IsAvailable(const AUPPlayerController*
 		return false;
 	}
 
-	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetMainContainerComponent(ItemVariation.Item.Get());
+	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainItemContainer);
 	NULLCHECK_RETURN(ContainerComponent, false);
 
 	return ContainerComponent->IsAccessible(PC);

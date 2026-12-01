@@ -20,9 +20,6 @@ protected:
 	UPROPERTY(EditAnywhere)
 	TArray<FItemDataDefinition> DefaultItems;
 
-	UPROPERTY(EditAnywhere)
-	TArray<UItemDataAsset*> ItemStaticFilter;
-
 	// Default liquids. Value is percentage of the capacity
 	UPROPERTY(EditAnywhere, meta=(ClampMin=0, ClampMax=1))
 	TMap<FLiquidDescriptor, float> DefaultLiquids;

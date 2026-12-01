@@ -3,25 +3,42 @@
 #include "ChestBase.h"
 
 // Game includes
+#include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Framework/UPPlayerController.h"
 #include "UltimaProject/Items/Containers/Components/ExternalContainerComponent.h"
 
 AChestBase::AChestBase()
 {
 	bReplicates = true;
-
-	ContainerComponent = CreateDefaultSubobject<UExternalContainerComponent>(TEXT("ContainerComponent"));
 }
 
-UContainerComponent* AChestBase::GetMainContainerComponent_Implementation() const
+void AChestBase::PostInitializeComponents()
 {
-	return ContainerComponent;
+	Super::PostInitializeComponents();
+
+	UStorageSettingsDataAsset* StorageSettingsAsset = StorageSettings.LoadSynchronous();
+	NULLCHECK(StorageSettingsAsset)
+
+	const FContainerSettings* Settings = StorageSettingsAsset->GetContainerSettings(EContainerNamedSlot::AnyContainer);
+
+	NULLCHECK(Settings);
+
+	ContainerComponent = NewObject<UExternalContainerComponent>(this, Settings->ContainerComponentClass, *Settings->ContainerComponentName);
+	ContainerComponent->InitializeSettings(*Settings);
+
+	ContainerComponent->SetIsReplicated(true);
+	ContainerComponent->SetNetAddressable();
+	ContainerComponent->RegisterComponent();
 }
 
-TArray<UContainerComponent*> AChestBase::GetContainerComponents_Implementation() const
+UContainerComponent* AChestBase::GetContainerComponent_Implementation(EContainerNamedSlot Slot) const
 {
-	TArray<UContainerComponent*> Result;
-	Result.Add(GetMainContainerComponent_Implementation());
-
-	return Result;
+	switch (Slot)
+	{
+	case EContainerNamedSlot::MainItemContainer:
+	case EContainerNamedSlot::AnyItemContainer:
+		return ContainerComponent;
+	default:
+		return nullptr;
+	}
 }

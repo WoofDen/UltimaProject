@@ -91,7 +91,7 @@ void UGameplayAbility_HarvestCrops::OnInteractionFinished()
 	const FString ContainerName = FString::Printf(TEXT("%s harvest"), *TargetCrop->GetActorNameOrLabel());
 
 	auto Items = GenerateHarvest(TargetCrop->GetCultureDataAsset()->Harvests);
-	UDisposableContainerComponent::CreateDisposableContainer(PC, ContainerName, EContainerCategory::Foraging, Items);
+	UDisposableContainerComponent::CreateDisposableContainer(PC, ContainerName, TargetCrop->GetHarvestContainerSettings(), Items);
 
 	TargetCrop->ResetProgress();
 

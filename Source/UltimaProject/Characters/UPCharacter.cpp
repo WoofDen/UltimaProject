@@ -3,6 +3,7 @@
 #include "UPCharacter.h"
 #include "Components/ArrowComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Items/Containers/Components/InventoryComponent.h"
 
 AUPPlayerController* AUPCharacter::GetPlayerController()
@@ -25,17 +26,40 @@ void AUPCharacter::OnRep_InventoryComponent()
 	UpdateGameplayReadyState();
 }
 
-UContainerComponent* AUPCharacter::GetMainContainerComponent_Implementation() const
+UContainerComponent* AUPCharacter::GetContainerComponent_Implementation(EContainerNamedSlot Slot) const
 {
-	return InventoryComponent;
+	switch (Slot)
+	{
+	case EContainerNamedSlot::MainItemContainer:
+	case EContainerNamedSlot::AnyItemContainer:
+		return InventoryComponent;
+	default:
+		return nullptr;
+	}
 }
 
-TArray<UContainerComponent*> AUPCharacter::GetContainerComponents_Implementation() const
+void AUPCharacter::InitializeInventory()
 {
-	TArray<UContainerComponent*> Result;
-	Result.Add(GetMainContainerComponent_Implementation());
+	NULLCHECK(PlayerStorageSettings);
 
-	return Result;
+	const FContainerSettings* InventorySettingsPtr = PlayerStorageSettings->Containers.Find(EContainerNamedSlot::MainItemContainer);
+
+	NULLCHECK_LOG(InventorySettingsPtr, Error, "No MainContainer found");
+
+	const UClass* InventoryClass = IsValid(InventorySettingsPtr->ContainerComponentClass)
+		                               ? *InventorySettingsPtr->ContainerComponentClass
+		                               : UInventoryComponent::StaticClass();
+
+	InventoryComponent = NewObject<UInventoryComponent>(this, InventoryClass, *InventorySettingsPtr->ContainerComponentName);
+	InventoryComponent->InitializeSettings(*InventorySettingsPtr);
+	InventoryComponent->SetNetAddressable(); // Map server component to client component on replication
+
+	if (HasAuthority())
+	{
+		InventoryComponent->SetIsReplicated(true);
+	}
+
+	InventoryComponent->RegisterComponent();
 }
 
 // Sets default values
@@ -71,25 +95,14 @@ AUPCharacter::AUPCharacter()
 void AUPCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-
-	// Inventory initialization
-	if (HasAuthority())
-	{
-		const UClass* InventoryClass = IsValid(InventoryComponentClass)
-			                               ? *InventoryComponentClass
-			                               : UInventoryComponent::StaticClass();
-
-		InventoryComponent = NewObject<UInventoryComponent>(this, InventoryClass, TEXT("InventoryComponent"));
-		InventoryComponent->RegisterComponent();
-	}
-
 	UpdateGameplayReadyState();
 }
 
-// Called every frame
-void AUPCharacter::Tick(float DeltaTime)
+void AUPCharacter::PostInitializeComponents()
 {
-	Super::Tick(DeltaTime);
+	Super::PostInitializeComponents();
+
+	InitializeInventory();
 }
 
 // Called to bind functionality to input

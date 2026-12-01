@@ -34,7 +34,7 @@ protected:
 	TObjectPtr<UWidgetComponent> HoverWidget;
 
 	// Data object represents current item.
-	UPROPERTY(BlueprintReadOnly, EditAnywhere, Replicated, Category="General",
+	UPROPERTY(BlueprintReadOnly, VisibleInstanceOnly, Replicated, Category="UP|Item",
 		ReplicatedUsing=OnRep_ItemData, meta=(DisplayPriority=100))
 	FItemData ItemData = FItemData::InvalidItemData;
 

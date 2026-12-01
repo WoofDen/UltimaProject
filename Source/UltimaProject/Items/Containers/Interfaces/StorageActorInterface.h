@@ -4,6 +4,7 @@
 #include "StorageActorInterface.generated.h"
 
 struct FContainerItemData;
+
 // Interface for actors that represents a container or has some container logic ( chests, shelfs )
 UINTERFACE(Blueprintable, BlueprintType)
 class UStorageActorInterface : public UInterface
@@ -17,8 +18,5 @@ class IStorageActorInterface
 
 public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	UContainerComponent* GetMainContainerComponent() const;
-	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	TArray<UContainerComponent*> GetContainerComponents() const;
+	UContainerComponent* GetContainerComponent(EContainerNamedSlot Slot) const;
 };

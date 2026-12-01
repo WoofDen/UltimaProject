@@ -151,26 +151,6 @@ void FContainerLiquidArray::PreReplicatedRemove(const TArrayView<int32> RemovedI
 	}
 }
 
-const TCHAR* UContainerComponent::EnumToString(EContainerCategory Category)
-{
-	switch (Category)
-	{
-	case EContainerCategory::Inventory:
-		return TEXT("Inventory");
-	case EContainerCategory::Foraging:
-		return TEXT("Foraging");
-	case EContainerCategory::ChestBase:
-		return TEXT("ChestBase");
-	case EContainerCategory::Vat:
-		return TEXT("Vat");
-	default:
-		break;
-	}
-
-	UE_LOG(LogUPContainers, Error, TEXT("Invalid category"));
-	return TEXT("");
-}
-
 uint32 UContainerComponent::GetSlotsInUse() const
 {
 	// todo cache values?
@@ -213,12 +193,6 @@ FContainerItemData& UContainerComponent::GetItemMutable(int32 Handle) const
 	return const_cast<FContainerItemData&>(GetItem(Handle));
 }
 
-void UContainerComponent::OnRep_Category()
-{
-	ensureAlways(Category != EContainerCategory::None);
-	OnClientReady();
-}
-
 void UContainerComponent::OnClientReady()
 {
 }
@@ -244,28 +218,12 @@ void UContainerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 		DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, LiquidsData, Params);
 	}
-
-	DOREPLIFETIME_CONDITION(ThisClass, Category, COND_InitialOnly);
 }
 
 bool UContainerComponent::ReplicateSubobjects(UActorChannel* Channel, FOutBunch* Bunch, FReplicationFlags* RepFlags)
 {
 	bool WroteSomething = Super::ReplicateSubobjects(Channel, Bunch, RepFlags);
 	return WroteSomething;
-}
-
-UContainerCategoriesDataAsset* UContainerComponent::GetCategoryData() const
-{
-	UAssetManager& AssetManager = UAssetManager::Get();
-
-	// Load if not in memory
-	const FPrimaryAssetId PrimaryAssetId("ContainerCategory", EnumToString(Category));
-	if (TSharedPtr<FStreamableHandle> StreamHandle = AssetManager.LoadPrimaryAsset(PrimaryAssetId))
-	{
-		StreamHandle->WaitUntilComplete();
-	}
-
-	return UAssetManager::Get().GetPrimaryAssetObject<UContainerCategoriesDataAsset>(PrimaryAssetId);
 }
 
 void UContainerComponent::BeginPlay()
@@ -275,13 +233,7 @@ void UContainerComponent::BeginPlay()
 	ContainerItems.ContainerComponent = this;
 	LiquidsData.ContainerComponent = this;
 
-	if (AActor* Owner = GetOwner())
-	{
-		if (Owner->GetNetMode() == NM_Client && Category != EContainerCategory::None)
-		{
-			OnClientReady();
-		}
-	}
+	OnClientReady();
 }
 
 void UContainerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -326,12 +278,7 @@ bool UContainerComponent::FindDropTransform(FTransform& Result) const
 
 TSubclassOf<UContainerWidget> UContainerComponent::GetContainerWidgetClass() const
 {
-	if (UContainerCategoriesDataAsset* DataAsset = GetCategoryData())
-	{
-		return DataAsset->ContainerWidgetClass;
-	}
-
-	return nullptr;
+	return Settings.ContainerWidgetClass;
 }
 
 float UContainerComponent::GetInteractionRadius() const
@@ -420,22 +367,12 @@ void UContainerComponent::OnExternalLiquidsChange()
 
 int32 UContainerComponent::GetSlotsTotal() const
 {
-	if (UContainerCategoriesDataAsset* DataAsset = GetCategoryData())
-	{
-		return SlotsCapacityMod + DataAsset->DefaultSlotCapacity;
-	}
-
-	return SlotsCapacityMod;
+	return Settings.DefaultSlotCapacity + SlotsCapacityMod;
 }
 
 float UContainerComponent::GetLiquidCapacity()
 {
-	if (UContainerCategoriesDataAsset* DataAsset = GetCategoryData())
-	{
-		return DataAsset->DefaultLiquidCapacity + LiquidCapacityMod;
-	}
-
-	return LiquidCapacityMod;
+	return Settings.DefaultLiquidCapacity + LiquidCapacityMod;
 }
 
 float UContainerComponent::GetLiquidCapacityUsed(bool bNormalized)
@@ -902,11 +839,6 @@ void UContainerComponent::NotifyLiquidsChanged_Implementation()
 	}
 }
 
-void UContainerComponent::SetCategory(EContainerCategory InCategory)
-{
-	Category = InCategory;
-}
-
 int32 UContainerComponent::GenerateItemHandle()
 {
 	// Never reuse handles: keep the counter ahead of any existing handle (e.g. items copied in by other means)
@@ -917,6 +849,11 @@ int32 UContainerComponent::GenerateItemHandle()
 
 	check(LastItemHandle < MAX_int32);
 	return ++LastItemHandle;
+}
+
+void UContainerComponent::InitializeSettings(const FContainerSettings& InSettings)
+{
+	Settings = InSettings;
 }
 
 FItemTransactionResult UContainerComponent::RemoveLiquid(const float Amount)
@@ -1017,8 +954,7 @@ bool UContainerComponent::CanStoreItem_Implementation(const AController* Instiga
 
 bool UContainerComponent::CanStoreLiquids() const
 {
-	UContainerCategoriesDataAsset* ContainerSettings = GetCategoryData();
-	return ContainerSettings && ContainerSettings->bSupportLiquids;
+	return Settings.DefaultLiquidCapacity > 0;
 }
 
 bool UContainerComponent::IsAccessible(const AController* Instigator) const

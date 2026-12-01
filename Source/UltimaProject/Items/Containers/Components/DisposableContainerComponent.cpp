@@ -121,7 +121,7 @@ FVector UDisposableContainerComponent::GetContainerOrigin() const
 UDisposableContainerComponent* UDisposableContainerComponent::CreateDisposableContainer(
 	APlayerController* OwnerController,
 	FString Name,
-	EContainerCategory ContainerCategory,
+	FContainerSettings ContainerSettings,
 	TArray<FItemDataDefinition> Items)
 {
 	NULLCHECK_RETURN(OwnerController, nullptr);
@@ -141,7 +141,7 @@ UDisposableContainerComponent* UDisposableContainerComponent::CreateDisposableCo
 	UDisposableContainerComponent* ContainerComponent = NewObject<UDisposableContainerComponent>(OwnerPawn, UDisposableContainerComponent::StaticClass(), ContainerName, ContainerFlags);
 	NULLCHECK_RETURN(ContainerComponent, nullptr);
 
-	ContainerComponent->SetCategory(ContainerCategory);
+	ContainerComponent->Settings = ContainerSettings;
 
 	// Populate Items
 	uint32 Capacity = 0;

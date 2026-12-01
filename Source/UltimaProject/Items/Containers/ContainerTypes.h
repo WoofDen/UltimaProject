@@ -2,6 +2,8 @@
 
 #include "ContainerTypes.generated.h"
 
+class UContainerWidget;
+
 enum class EContainerRelationType : uint8
 {
 	Invalid = 0 UMETA(Hidden),
@@ -16,6 +18,52 @@ enum class EContainerRelationType : uint8
 	Disposable
 };
 
+USTRUCT(BlueprintType)
+struct FContainerSettings
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly)
+	TSubclassOf<UContainerWidget> ContainerWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly)
+	TSubclassOf<class UContainerComponent> ContainerComponentClass;
+
+	UPROPERTY(EditDefaultsOnly)
+	FString ContainerComponentName;
+
+	UPROPERTY(EditDefaultsOnly)
+	TArray<TSoftObjectPtr<class UItemDataAsset>> StaticFilters;
+
+	// Amount of lots for item storing (negative = doesn't support items)
+	UPROPERTY(EditDefaultsOnly)
+	int32 DefaultSlotCapacity = 9;
+
+	// Capacity of liquid storage (negative doesn't support liquids)
+	UPROPERTY(EditDefaultsOnly)
+	float DefaultLiquidCapacity = 0.f;
+};
+
+UENUM()
+enum class EContainerNamedSlot : uint8
+{
+	MainContainer = 0,
+	MainItemContainer = 1,
+	MainLiquidContainer = 2,
+
+	CraftingInput0 = 50,
+	CraftingInput1 = 51,
+
+	CraftingOutput0 = 70,
+	CraftingOutput1 = 71,
+
+	CraftingInputOutput0 = 90,
+	CraftingInputOutput1 = 91,
+
+	AnyContainer = 100,
+	AnyItemContainer = 101,
+	AnyLiquidContainer = 102
+};
 
 UENUM(BlueprintType)
 enum class ESubstance : uint8

@@ -15,16 +15,22 @@ class ULTIMAPROJECT_API AChestBase : public AItem,
                                      public IStorageActorInterface
 {
 	GENERATED_BODY()
-
-protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	TObjectPtr<UExternalContainerComponent> ContainerComponent;
-
+	
 public:
 	AChestBase();
+	
+	// AActor
+	virtual void PostInitializeComponents() override;
+	// ~AActor
 
 	// IContainerInterface
-	virtual UContainerComponent* GetMainContainerComponent_Implementation() const override;
-	virtual TArray<UContainerComponent*> GetContainerComponents_Implementation() const override;
+	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;
 	// ~IContainerInterface
+
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="UP")
+	TObjectPtr<UExternalContainerComponent> ContainerComponent;
+
+	UPROPERTY(EditAnywhere, Category="UP|Item")
+	TSoftObjectPtr<UStorageSettingsDataAsset> StorageSettings;
 };

@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 // Engine includes
-#include "ContainerCategoriesDataAsset.h"
+#include "StorageSettingsDataAsset.h"
 #include "ContainerTypes.h"
 #include "Interfaces/StorageActorInterface.h"
 #include "Net/Serialization/FastArraySerializer.h"
@@ -206,8 +206,8 @@ class UContainerComponent :
 	friend class UHeartbeatItemProcessor;
 
 protected:
-	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_Category)
-	EContainerCategory Category = EContainerCategory::None;
+	UPROPERTY(VisibleAnywhere)
+	FContainerSettings Settings;
 
 	UPROPERTY(VisibleAnywhere, Replicated)
 	FContainerItemArray ContainerItems;
@@ -227,13 +227,8 @@ protected:
 
 	FContainerItemData& GetItemMutable(int32 Handle) const;
 
-	UFUNCTION()
-	void OnRep_Category();
-
 	// When all the essential data was replicated
 	virtual void OnClientReady();
-
-	UContainerCategoriesDataAsset* GetCategoryData() const;
 
 	UFUNCTION(BlueprintCallable, BlueprintPure)
 	virtual int32 GetSlotsTotal() const;
@@ -290,8 +285,6 @@ public:
 	UFUNCTION(BlueprintNativeEvent)
 	void NotifyLiquidsChanged();
 
-	void SetCategory(EContainerCategory InCategory);
-
 	inline static int32 MaxItemsCapacity = MAX_int32;
 
 	virtual bool HasItem(int32 Handle) const;
@@ -304,6 +297,8 @@ public:
 	virtual FVector GetContainerOrigin() const;
 	IStorageActorInterface* GetOwnerInterface() const;
 	int32 GenerateItemHandle();
+	
+	virtual void InitializeSettings(const FContainerSettings& InSettings);
 
 #pragma region Accessors
 
@@ -337,8 +332,6 @@ protected:
 	// Adds an existing item ( UItemData ) to container, returns FContainerItemData
 	virtual FItemTransactionResult AddItem(FItemData&& ItemData, int32& ResultHandle);
 	virtual bool RemoveItem(FContainerItemData& ItemData);
-
-	static const TCHAR* EnumToString(EContainerCategory Category);
 
 	// Container->Container move. Calls UContainer::AddItem
 	virtual FItemTransactionResult MoveItem(UContainerComponent* SourceContainer, int32 Handle, uint32 AmountToMove = UINT32_MAX);

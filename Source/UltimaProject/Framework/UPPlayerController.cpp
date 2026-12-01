@@ -143,12 +143,6 @@ void AUPPlayerController::TryOpenStorage(const IStorageActorInterface* StorageIn
 {
 	check(!HasAuthority());
 	NULLCHECK(StorageInterface);
-	
-	auto Containers = StorageInterface->Execute_GetContainerComponents(StorageInterface->_getUObject());
-	if (!Containers.Num())
-	{
-		return;
-	}
 }
 
 void AUPPlayerController::TryOpenContainer(UContainerComponent* ContainerComponent,
@@ -262,8 +256,8 @@ void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IStorageActorInt
 
 	UObject* ContainerInterfaceObject = Cast<UObject>(ContainerInterface);
 
-	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetMainContainerComponent(
-		ContainerInterfaceObject);
+	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(
+		ContainerInterfaceObject, EContainerNamedSlot::MainItemContainer);
 
 	if (ContainerComponent->IsAccessible(this))
 	{

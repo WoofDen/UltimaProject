@@ -27,6 +27,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UPlantCultureDataAsset> CultureDataAsset;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FContainerSettings HarvestContainerSettings;
+
 	UFUNCTION()
 	void OnRep_GrowProgress(float PrevProgress);
 
@@ -54,4 +57,6 @@ public:
 	const UPlantCultureDataAsset* GetCultureDataAsset() const;
 
 	void ResetProgress();
+
+	const FContainerSettings& GetHarvestContainerSettings() const { return HarvestContainerSettings; }
 };
