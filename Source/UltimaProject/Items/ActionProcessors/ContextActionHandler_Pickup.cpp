@@ -6,7 +6,7 @@
 #include "UltimaProject/Common/GameplayTags.h"
 #include "UltimaProject/Framework/UPPlayerController.h"
 #include "UltimaProject/GAS/Abilities/Items/GameplayAbility_Pickup.h"
-#include "UltimaProject/Items/Containers/Components/InventoryComponent.h"
+#include "UltimaProject/Items/Containers/Components/InventoryContainerComponent.h"
 
 UContextActionHandler_Pickup::UContextActionHandler_Pickup()
 {

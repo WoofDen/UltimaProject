@@ -8,7 +8,7 @@
 #include "UltimaProject/Common/GameplayTags.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Items/Common/Item.h"
-#include "UltimaProject/Items/Containers/Components/InventoryComponent.h"
+#include "UltimaProject/Items/Containers/Components/InventoryContainerComponent.h"
 
 bool FGameplayAbilityTargetData_PickupOperation::NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
 {
@@ -137,7 +137,14 @@ float UGameplayAbility_Pickup::GetInteractionRadius() const
 {
 	if (UContainerComponent* ContainerComponent = InteractionTargetData.ItemDataVariation.ContainerComponent.Get())
 	{
-		return ContainerComponent->GetInteractionRadius();
+		// TODO
+		if (AItem* OwnerItem = Cast<AItem>(ContainerComponent->GetOwnerInterface()))
+		{
+			if (const  UItemDataAsset* StaticData = OwnerItem->GetItemStaticData())
+			{
+				return StaticData->InteractionRadius;
+			}
+		}
 	}
 
 	return Super::GetInteractionRadius();

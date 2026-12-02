@@ -5,7 +5,7 @@
 #include "ContainerWidget.h"
 #include "UltimaProject/Common/Macro.h"
 
-void UStorageWidget::SetStorageActor(const IStorageInterface* InStorageActor)
+void UStorageWidget::SetStorageActor(IStorageInterface* InStorageActor)
 {
 	NULLCHECK(InStorageActor);
 

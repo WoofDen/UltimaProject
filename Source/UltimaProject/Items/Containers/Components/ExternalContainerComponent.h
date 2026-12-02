@@ -4,6 +4,7 @@
 
 // Game includes
 #include "UltimaProject/Items/Containers/ContainerComponent.h"
+#include "UltimaProject/World/HeartbeatSystem/HeartbeatInterface.h"
 
 // Generated include
 #include "ExternalContainerComponent.generated.h"

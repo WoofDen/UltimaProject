@@ -45,7 +45,7 @@ public:
 private:
 	TWeakObjectPtr<class UContainerItem> FocusedContainerItem;
 
-	TMap<TWeakInterfacePtr<const IStorageInterface>, TObjectPtr<UUserWidget>> OpenedStorages;
+	TMap<TWeakObjectPtr<UObject>, TObjectPtr<UUserWidget>> OpenedStorages;
 
 	FVector2D LastOpenedStoragePosition;
 
@@ -62,9 +62,9 @@ protected:
 	FVector2D StorageOffsetStep = FVector2D(50, 50);
 
 public:
-	bool IsStorageOpened(const IStorageInterface* StorageInterface);
+	bool IsStorageOpened(IStorageInterface* StorageInterface) const;
 
-	bool AddStorageWidget(const IStorageInterface* StorageInterface);
+	bool AddStorageWidget(IStorageInterface* StorageInterface);
 
 	void CloseStorageWidget(IStorageInterface* StorageInterface);
 	

@@ -150,7 +150,6 @@ struct FLiquidDescriptor
 	}
 };
 
-
 inline uint32 GetTypeHash(const FLiquidDescriptor& Item)
 {
 	return Item.GetTypeHash();

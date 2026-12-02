@@ -19,14 +19,13 @@ class ULTIMAPROJECT_API UStorageWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	void SetStorageActor(const IStorageInterface* InStorageActor);
+	void SetStorageActor(IStorageInterface* InStorageActor);
 
 protected:
 	UPROPERTY(EditDefaultsOnly)
 	TSoftObjectPtr<UStorageSettingsDataAsset> StorageSettings;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	TWeakObjectPtr<const IStorageInterface> StorageActor;
+	TWeakInterfacePtr<IStorageInterface> StorageActor;
 
 	UPROPERTY(BlueprintReadOnly, meta=(BindWidget))
 	TObjectPtr<UCanvasPanel> StorageCanvas;

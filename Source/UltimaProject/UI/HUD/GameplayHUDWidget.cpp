@@ -222,15 +222,15 @@ void UGameplayHUDWidget::OnContextActionActivated(TSubclassOf<UContextActionHand
 	UContextActionHandler::HandleActionFromCDO(PC, HandlerClass, SourceItem);
 }
 
-bool UGameplayHUDWidget::IsStorageOpened(const IStorageInterface* StorageActorInterface)
+bool UGameplayHUDWidget::IsStorageOpened(IStorageInterface* StorageActorInterface) const
 {
 	NULLCHECK_RETURN_LOG(StorageActorInterface, false, Error, "UGameplayHUDWidget::IsStorageOpened");
 	check(GetOwningPlayer()->GetNetMode() != NM_DedicatedServer);
 
-	return OpenedStorages.Contains(StorageActorInterface);
+	return OpenedStorages.Contains(Cast<UObject>(StorageActorInterface));
 }
 
-bool UGameplayHUDWidget::AddStorageWidget(const IStorageInterface* StorageActorInterface)
+bool UGameplayHUDWidget::AddStorageWidget(IStorageInterface* StorageActorInterface)
 {
 	NULLCHECK_RETURN(StorageStackWidget, false);
 	NULLCHECK_RETURN(StorageActorInterface, false);
@@ -264,7 +264,7 @@ bool UGameplayHUDWidget::AddStorageWidget(const IStorageInterface* StorageActorI
 		}
 	}
 
-	OpenedStorages.Add(StorageActorInterface, StorageWidget);
+	OpenedStorages.Add(Cast<UObject>(StorageActorInterface), StorageWidget);
 	return true;
 }
 
@@ -274,7 +274,7 @@ void UGameplayHUDWidget::CloseStorageWidget(IStorageInterface* StorageActorInter
 	check(GetOwningPlayer()->GetNetMode() != NM_DedicatedServer);
 
 	TObjectPtr<UUserWidget> StorageWidget = nullptr;
-	OpenedStorages.RemoveAndCopyValue(StorageActorInterface, StorageWidget);
+	OpenedStorages.RemoveAndCopyValue(Cast<UObject>(StorageActorInterface), StorageWidget);
 
 	if (IsValid(StorageWidget) && StorageWidget->IsValidLowLevel())
 	{

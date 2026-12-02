@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "UltimaProject/Items/Common/Item.h"
 #include "UltimaProject/Items/Containers/StorageSettingsDataAsset.h"
 #include "StorageInterface.generated.h"
 
@@ -21,6 +20,12 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	UContainerComponent* GetContainerComponent(EContainerNamedSlot Slot) const;
 
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	TArray<UContainerComponent*> GetContainerComponents();
+
 	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const;
 	virtual bool IsStorageAccessible(const AController* Instigator) const;
+
+	virtual void OnOpened(AController* Instigator);
+	virtual void OnClosed(AController* Instigator);
 };

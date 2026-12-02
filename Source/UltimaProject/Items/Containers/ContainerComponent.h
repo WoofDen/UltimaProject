@@ -195,7 +195,7 @@ inline FItemTransactionResult InvalidItemTransactionResult = FItemTransactionRes
 /**
  * Basic container impl. It does not relate on owner/actor and don't perform checks on any external conditions ( owner, player that moves item, etc )
  */
-UCLASS(Abstract)
+UCLASS()
 class UContainerComponent :
 	public UActorComponent
 {
@@ -208,6 +208,9 @@ class UContainerComponent :
 protected:
 	UPROPERTY(VisibleAnywhere)
 	FContainerSettings Settings;
+	
+	UPROPERTY(VisibleAnywhere)
+	EContainerNamedSlot Slot;
 
 	UPROPERTY(VisibleAnywhere, Replicated)
 	FContainerItemArray ContainerItems;
@@ -257,9 +260,9 @@ public:
 	// UActorComponent
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-	virtual bool ReplicateSubobjects(class UActorChannel* Channel, class FOutBunch* Bunch, FReplicationFlags* RepFlags) override;
 	// ~UActorComponent
+	
+	virtual bool IsAccessible(const AController* Instigator) const;
 
 	virtual void OnClientOpened(class AUPPlayerController* Instigator);
 	virtual void OnClientContainerClosed(class AUPPlayerController* Instigator);
@@ -297,7 +300,11 @@ public:
 	IStorageInterface* GetOwnerInterface() const;
 	int32 GenerateItemHandle();
 	
-	virtual void InitializeSettings(const FContainerSettings& InSettings);
+	virtual void InitializeSettings(EContainerNamedSlot InSlot, const FContainerSettings& InSettings);
+	EContainerNamedSlot GetSlot() const
+	{
+		return Slot;
+	}
 
 #pragma region Accessors
 

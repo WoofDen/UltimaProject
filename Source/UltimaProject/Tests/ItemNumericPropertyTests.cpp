@@ -1,19 +1,10 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "UltimaProject/Items/Common/ItemData.h"
-#include "UltimaProject/Items/Common/Item.h"
-#include "UltimaProject/Items/Common/ItemFactoryHelper.h"
-#include "UltimaProject/Items/Chest/ChestBase.h"
 #include "UltimaProject/Items/Common/ItemsFunctionLibrary.h"
 #include "UltimaProject/Items/Containers/ContainerComponent.h"
-#include "UltimaProject/Items/Containers/Components/ExternalContainerComponent.h"
-#include "UltimaProject/Items/Containers/Components/ProxyContainerComponent.h"
-#include "UltimaProject/Framework/UPPlayerController.h"
-#include "Components/BoxComponent.h"
-#include "EngineUtils.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
-#include "Tests/AutomationCommon.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FItemNumericPropertyTest, "UltimaProject.Items.NumericProperties", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

@@ -1,10 +1,10 @@
 ﻿#pragma once
 
 #include "UltimaProject/Items/Containers/ContainerComponent.h"
-#include "InventoryComponent.generated.h"
+#include "InventoryContainerComponent.generated.h"
 
 UCLASS(Blueprintable)
-class ULTIMAPROJECT_API UInventoryComponent : public UContainerComponent
+class ULTIMAPROJECT_API UInventoryContainerComponent : public UContainerComponent
 {
 	GENERATED_BODY()
 
@@ -12,10 +12,9 @@ protected:
 	TWeakObjectPtr<APawn> OwnerCharacter;
 
 public:
-	UInventoryComponent();
+	UInventoryContainerComponent();
 
 	// UActorComponent
 	virtual void BeginPlay() override;
 	// ~UActorComponent
-
 };

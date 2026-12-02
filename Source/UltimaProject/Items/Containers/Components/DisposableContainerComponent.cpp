@@ -1,11 +1,8 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #include "DisposableContainerComponent.h"
-
-#include "Net/UnrealNetwork.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Framework/UPPlayerController.h"
-#include "UltimaProject/UI/ContainerWidget.h"
 
 void UDisposableContainerComponent::OnLifetimeExpired()
 {
@@ -26,7 +23,8 @@ void UDisposableContainerComponent::DisposeContainer()
 		IStorageInterface* ContainerOwnerInterface = GetOwnerInterface();
 		NULLCHECK(ContainerOwnerInterface);
 
-		PC->TryCloseStorage(this);
+		// TODO 
+		// PC->TryCloseStorage(this);
 	}
 
 	DestroyComponent();
@@ -102,7 +100,7 @@ void UDisposableContainerComponent::OnClientReady()
 
 		if (AUPPlayerController* PC = PawnOwner->GetController<AUPPlayerController>(); PC)
 		{
-			PC->TryOpenContainer(this, EStorageRelation::Disposable);
+			// PC->TryOpenContainer(this, EStorageRelation::Disposable);
 		}
 	}
 }

@@ -17,7 +17,7 @@
 // Generated include
 #include "UPCharacter.generated.h"
 
-class UInventoryComponent;
+class UInventoryContainerComponent;
 
 UCLASS(Blueprintable, BlueprintType)
 class ULTIMAPROJECT_API AUPCharacter : public ACharacter, public IStorageInterface
@@ -76,7 +76,7 @@ public:
 
 protected:
 	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_InventoryComponent, Transient)
-	TObjectPtr<UInventoryComponent> InventoryComponent;
+	TObjectPtr<UInventoryContainerComponent> InventoryComponent;
 
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UStorageSettingsDataAsset> PlayerStorageSettings;
@@ -86,12 +86,13 @@ protected:
 
 public:
 	UFUNCTION(BlueprintCallable)
-	FORCEINLINE UInventoryComponent* GetInventoryComponent() const { return InventoryComponent; };
+	FORCEINLINE UInventoryContainerComponent* GetInventoryComponent() const { return InventoryComponent; };
 
 	// IStorageActorInterface
 	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;
+	virtual TArray<UContainerComponent*> GetContainerComponents_Implementation() override;
 	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
-	virtual bool IsStorageAccessible(const AController* Instigator) const override;
+	virtual bool IsStorageAccessible(const AController* AccessInstigator) const override;
 	// ~IStorageActorInterface
 	
 private:

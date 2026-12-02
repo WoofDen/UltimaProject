@@ -57,43 +57,24 @@ public:
 #pragma endregion
 
 #pragma region Containers
+
+public:
+	bool IsStorageOpened(IStorageInterface* StorageInterface) const;
+
+	void TryOpenStorage(IStorageInterface* StorageInterface, EStorageRelation Relation);
+	void TryCloseStorage(IStorageInterface* StorageInterface);
+
+private:
 	/**
 	 * List of opened storages
-	 * Client version of the array contains all opened containers while server version - only external containers. 
-	 * ( Currently, no need to track own containers on the server like inventories or own pursue )
 	 */
 	TArray<TWeakInterfacePtr<IStorageInterface>> OpenedStorages;
 
-	// List of opened proxy storages. Server only
-	// Key is the origin container ( UExternalContainerComponent ) and value is the corresponding proxy for this client
-	UPROPERTY()
-	TMap<const UContainerComponent*, class UProxyContainerComponent*> OpenedProxyContainers;
-
-public:
-	bool IsStorageOpened(const IStorageInterface* StorageInterface) const;
-
-	void TryOpenStorage(const IStorageInterface* StorageInterface,  EStorageRelation Relation) const;
-	void TryCloseStorage(IStorageInterface* StorageInterface);
-
-	UProxyContainerComponent* GetProxyContainerComponent(class UExternalContainerComponent* ContainerComponent);
-
-private:
 	FTimerHandle ContainerAccessibilityTimerHandle;
 
 	void UpdateContainerAccessibility();
 
-	void OnOpenedContainerAccessibilityUpdated(IStorageInterface* ContainerInterface);
-
-	// Reliable: a dropped open/close would leave the client UI and the server proxy out of sync (or leak a proxy)
-	UFUNCTION(Server, Reliable)
-	void ServerOpenProxyContainer(UContainerComponent* ContainerComponent);
-
-	UFUNCTION(Server, Reliable)
-	void ServerCloseProxyContainer(UContainerComponent* ContainerComponent);
-
-	// Called when the container was closed by server
-	UFUNCTION(Client, Reliable)
-	void ClientForceCloseContainer(UContainerComponent* ContainerComponent);
+	void OnOpenedContainerAccessibilityUpdated(IStorageInterface* StorageInterface);
 
 #pragma endregion
 
@@ -111,7 +92,7 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void HandleUseItem();
-	
+
 	UFUNCTION(BlueprintCallable)
 	void HandleCallContextMenu();
 

@@ -3,11 +3,10 @@
 #include "ContainerItem.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/ExternalContainerComponent.h"
-#include "Components/ProxyContainerComponent.h"
 #include "Components/Image.h"
 #include "UltimaProject/Common/Macro.h"
-#include "UltimaProject/UI/ContainerWidget.h"
 #include "UltimaProject/UI/HUD/GameplayHUDWidget.h"
+#include "UltimaProject/UI/Storage/ContainerWidget.h"
 
 void UContainerItem::AddStatusIcon(UObject* ResourceObject)
 {

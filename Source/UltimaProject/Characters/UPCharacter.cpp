@@ -4,7 +4,7 @@
 #include "Components/ArrowComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "UltimaProject/Common/Macro.h"
-#include "UltimaProject/Items/Containers/Components/InventoryComponent.h"
+#include "UltimaProject/Items/Containers/Components/InventoryContainerComponent.h"
 
 AUPPlayerController* AUPCharacter::GetPlayerController()
 {
@@ -30,7 +30,7 @@ UContainerComponent* AUPCharacter::GetContainerComponent_Implementation(EContain
 {
 	switch (Slot)
 	{
-	case EContainerNamedSlot::MainItemContainer:
+	case EContainerNamedSlot::MainContainer:
 	case EContainerNamedSlot::AnyItemContainer:
 		return InventoryComponent;
 	default:
@@ -38,30 +38,38 @@ UContainerComponent* AUPCharacter::GetContainerComponent_Implementation(EContain
 	}
 }
 
-UStorageSettingsDataAsset* AUPCharacter::GetStorageSettingsDataAsset() const
+TArray<UContainerComponent*> AUPCharacter::GetContainerComponents_Implementation()
 {
-	return PlayerStorageSettings;	
+	TArray<UContainerComponent*> Result;
+	Result.Add(InventoryComponent);
+
+	return Result;
 }
 
-bool AUPCharacter::IsStorageAccessible(const AController* Instigator) const
+UStorageSettingsDataAsset* AUPCharacter::GetStorageSettingsDataAsset() const
 {
-	return Instigator && Instigator == GetController();	
+	return PlayerStorageSettings;
+}
+
+bool AUPCharacter::IsStorageAccessible(const AController* AccessInstigator) const
+{
+	return AccessInstigator && AccessInstigator == GetController();
 }
 
 void AUPCharacter::InitializeInventory()
 {
 	NULLCHECK(PlayerStorageSettings);
 
-	const FContainerSettings* InventorySettingsPtr = PlayerStorageSettings->Containers.Find(EContainerNamedSlot::MainItemContainer);
+	const FContainerSettings* InventorySettingsPtr = PlayerStorageSettings->Containers.Find(EContainerNamedSlot::MainContainer);
 
 	NULLCHECK_LOG(InventorySettingsPtr, Error, "No MainContainer found");
 
 	const UClass* InventoryClass = IsValid(InventorySettingsPtr->ContainerComponentClass)
 		                               ? *InventorySettingsPtr->ContainerComponentClass
-		                               : UInventoryComponent::StaticClass();
+		                               : UInventoryContainerComponent::StaticClass();
 
-	InventoryComponent = NewObject<UInventoryComponent>(this, InventoryClass, *InventorySettingsPtr->ContainerComponentName);
-	InventoryComponent->InitializeSettings(*InventorySettingsPtr);
+	InventoryComponent = NewObject<UInventoryContainerComponent>(this, InventoryClass, *InventorySettingsPtr->ContainerComponentName);
+	InventoryComponent->InitializeSettings(EContainerNamedSlot::MainContainer, *InventorySettingsPtr);
 	InventoryComponent->SetNetAddressable(); // Map server component to client component on replication
 
 	if (HasAuthority())

@@ -1,6 +1,5 @@
 ﻿// Game includes
 #include "ContainerComponent.h"
-#include "UltimaProject/UI/ContainerWidget.h"
 #include <UltimaProject/Items/Common/ItemFactoryHelper.h>
 #include "UltimaProject/Common/Globals.h"
 #include "UltimaProject/Common/Macro.h"
@@ -220,12 +219,6 @@ void UContainerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	}
 }
 
-bool UContainerComponent::ReplicateSubobjects(UActorChannel* Channel, FOutBunch* Bunch, FReplicationFlags* RepFlags)
-{
-	bool WroteSomething = Super::ReplicateSubobjects(Channel, Bunch, RepFlags);
-	return WroteSomething;
-}
-
 void UContainerComponent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -236,17 +229,14 @@ void UContainerComponent::BeginPlay()
 	OnClientReady();
 }
 
-void UContainerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+bool UContainerComponent::IsAccessible(const AController* Instigator) const
 {
-	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+	if (IStorageInterface* Owner = GetOwnerInterface())
 	{
-		if (AUPPlayerController* UPPC = Cast<AUPPlayerController>(PC); UPPC && UPPC->GetNetMode() == NM_Client)
-		{
-			UPPC->TryCloseStorage(this);
-		}
+		return Owner->IsStorageAccessible(Instigator);
 	}
-
-	Super::EndPlay(EndPlayReason);
+	
+	return false;
 }
 
 bool UContainerComponent::FindDropTransform(FTransform& Result) const
@@ -835,9 +825,10 @@ int32 UContainerComponent::GenerateItemHandle()
 	return ++LastItemHandle;
 }
 
-void UContainerComponent::InitializeSettings(const FContainerSettings& InSettings)
+void UContainerComponent::InitializeSettings(EContainerNamedSlot InSlot, const FContainerSettings& InSettings)
 {
 	Settings = InSettings;
+	Slot = InSlot;
 }
 
 FItemTransactionResult UContainerComponent::RemoveLiquid(const float Amount)
@@ -906,12 +897,6 @@ TArray<FContainerItemData> UContainerComponent::GetItems()
 
 TArray<FContainerItemData> UContainerComponent::GetItemsForDisplay(AController* InstigatorController)
 {
-	if (!IsAccessible(InstigatorController))
-	{
-		// Anti-cheat check
-		return {};
-	}
-
 	for (auto& Item : ContainerItems.Items)
 	{
 		Item.ItemData.LoadStaticData();
