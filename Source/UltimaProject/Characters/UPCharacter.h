@@ -20,7 +20,7 @@
 class UInventoryComponent;
 
 UCLASS(Blueprintable, BlueprintType)
-class ULTIMAPROJECT_API AUPCharacter : public ACharacter, public IStorageActorInterface
+class ULTIMAPROJECT_API AUPCharacter : public ACharacter, public IStorageInterface
 {
 	GENERATED_BODY()
 
@@ -88,9 +88,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	FORCEINLINE UInventoryComponent* GetInventoryComponent() const { return InventoryComponent; };
 
-	// IContainerInterface
+	// IStorageActorInterface
 	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;
-	// ~IContainerInterface
+	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
+	virtual bool IsStorageAccessible(const AController* Instigator) const override;
+	// ~IStorageActorInterface
 	
 private:
 	void InitializeInventory();

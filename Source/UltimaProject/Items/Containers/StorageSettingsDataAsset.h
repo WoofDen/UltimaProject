@@ -6,6 +6,8 @@
 #include "Engine/DataAsset.h"
 #include "StorageSettingsDataAsset.generated.h"
 
+class UStorageWidget;
+
 UCLASS()
 class ULTIMAPROJECT_API UStorageSettingsDataAsset : public UDataAsset
 {
@@ -14,6 +16,9 @@ class ULTIMAPROJECT_API UStorageSettingsDataAsset : public UDataAsset
 public:
 	UPROPERTY(EditAnywhere)
 	TMap<EContainerNamedSlot, FContainerSettings> Containers;
+	
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<UStorageWidget> StorageWidgetClass;
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 	

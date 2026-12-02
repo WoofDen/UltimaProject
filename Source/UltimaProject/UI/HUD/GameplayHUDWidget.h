@@ -45,28 +45,28 @@ public:
 private:
 	TWeakObjectPtr<class UContainerItem> FocusedContainerItem;
 
-	TMap<TWeakObjectPtr<const UContainerComponent>, TObjectPtr<UUserWidget>> OpenedContainers;
+	TMap<TWeakInterfacePtr<const IStorageInterface>, TObjectPtr<UUserWidget>> OpenedStorages;
 
-	FVector2D LastOpenedContainerPosition;
+	FVector2D LastOpenedStoragePosition;
 
-	FVector2D GetNewContainerPosition(const UUserWidget* ContainerWidget, const class UCanvasPanelSlot* CanvasSlot) const;
+	FVector2D GetNewStoragePosition(const UUserWidget* StorageWidget, const class UCanvasPanelSlot* CanvasSlot) const;
 
 protected:
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UPanelWidget> ContainersStackWidget;
+	TObjectPtr<UPanelWidget> StorageStackWidget;
 
 	UPROPERTY(EditDefaultsOnly, Category="Containers")
-	FVector2D ContainerDefaultOffset = FVector2D(50, 100);
+	FVector2D StorageDefaultOffset = FVector2D(50, 100);
 
 	UPROPERTY(EditDefaultsOnly, Category="Containers")
-	FVector2D ContainerOffsetStep = FVector2D(50, 50);
+	FVector2D StorageOffsetStep = FVector2D(50, 50);
 
 public:
-	bool IsContainerOpened(UContainerComponent* ContainerComponent);
+	bool IsStorageOpened(const IStorageInterface* StorageInterface);
 
-	bool AddContainerWidget(UContainerComponent* ContainerComponent);
+	bool AddStorageWidget(const IStorageInterface* StorageInterface);
 
-	void CloseContainerWidget(UContainerComponent* ContainerComponent);
+	void CloseStorageWidget(IStorageInterface* StorageInterface);
 	
 	void SetFocusedContainerItem(class UContainerItem* ContainerItem);
 #pragma endregion

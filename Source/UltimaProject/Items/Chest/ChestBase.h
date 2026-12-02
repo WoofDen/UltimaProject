@@ -4,7 +4,7 @@
 
 // Game includes
 #include "UltimaProject/Items/Containers/Components/ExternalContainerComponent.h"
-#include "UltimaProject/Items/Containers/Interfaces/StorageActorInterface.h"
+#include "UltimaProject/Items/Containers/Interfaces/StorageInterface.h"
 
 // Generated includes
 #include "ChestBase.generated.h"
@@ -12,7 +12,7 @@
 // Base for any in-world container
 UCLASS(Blueprintable)
 class ULTIMAPROJECT_API AChestBase : public AItem,
-                                     public IStorageActorInterface
+                                     public IStorageInterface
 {
 	GENERATED_BODY()
 	
@@ -23,9 +23,11 @@ public:
 	virtual void PostInitializeComponents() override;
 	// ~AActor
 
-	// IContainerInterface
+	// IStorageActorInterface
 	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;
-	// ~IContainerInterface
+	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
+	virtual bool IsStorageAccessible(const AController* Instigator) const override;
+	// ~IStorageActorInterface
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="UP")

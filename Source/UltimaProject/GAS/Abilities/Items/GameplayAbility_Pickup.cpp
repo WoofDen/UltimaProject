@@ -37,7 +37,7 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	}
 
 	// Check the container is accessible
-	IStorageActorInterface* ContainerOwnerInterface = Data.TargetContainer->GetOwnerInterface();
+	IStorageInterface* ContainerOwnerInterface = Data.TargetContainer->GetOwnerInterface();
 	NULLCHECK_RETURN(ContainerOwnerInterface, false);
 
 	AUPPlayerController* PC = Cast<AUPPlayerController>(GetActorInfo().PlayerController);
@@ -85,9 +85,9 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	}
 
 	// If item itself is a container, do not allow pickup unless its empty
-	if (Item->Implements<UStorageActorInterface>())
+	if (Item->Implements<UStorageInterface>())
 	{
-		if (UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(Item, EContainerNamedSlot::MainItemContainer))
+		if (UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(Item, EContainerNamedSlot::MainItemContainer))
 		{
 			if (!ContainerComponent->IsEmpty())
 			{

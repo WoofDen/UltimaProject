@@ -13,15 +13,15 @@ bool UContextActionHandler_OpenContainer::HandleAction(AUPPlayerController* PC, 
 		return false;
 	}
 
-	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainItemContainer);
+	UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainItemContainer);
 
 	if (PC->IsContainerOpened(ContainerComponent))
 	{
-		PC->TryCloseContainer(ContainerComponent);
+		PC->TryCloseStorage(ContainerComponent);
 	}
 	else
 	{
-		PC->TryOpenContainer(ContainerComponent, EContainerRelationType::InWorldContainer);
+		PC->TryOpenContainer(ContainerComponent, EStorageRelation::InWorldContainer);
 	}
 
 	return true;
@@ -34,7 +34,7 @@ bool UContextActionHandler_OpenContainer::IsAvailable(const AUPPlayerController*
 		return false;
 	}
 
-	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainItemContainer);
+	UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainItemContainer);
 	NULLCHECK_RETURN(ContainerComponent, false);
 
 	return ContainerComponent->IsAccessible(PC);

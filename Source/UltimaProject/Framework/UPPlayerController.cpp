@@ -16,7 +16,7 @@
 #include "UltimaProject/Items/Containers/Components/ExternalContainerComponent.h"
 #include "UltimaProject/Items/Containers/Components/InventoryComponent.h"
 #include "UltimaProject/Items/Containers/Components/ProxyContainerComponent.h"
-#include "UltimaProject/Items/Containers/Interfaces/StorageActorInterface.h"
+#include "UltimaProject/Items/Containers/Interfaces/StorageInterface.h"
 #include "UltimaProject/UI/HUD/CursorWidget.h"
 #include "UltimaProject/UI/HUD/GameplayHUDWidget.h"
 #include "UltimaProject/UI/Interfaces/HoverListenerInterface.h"
@@ -134,76 +134,62 @@ void AUPPlayerController::Tick(float DeltaSeconds)
 	}
 }
 
-bool AUPPlayerController::IsContainerOpened(const UContainerComponent* ContainerComponent) const
+bool AUPPlayerController::IsStorageOpened(const IStorageInterface* StorageInterface) const
 {
-	return OpenedContainers.Contains(const_cast<UContainerComponent*>(ContainerComponent));
+	return OpenedStorages.Contains(StorageInterface);
 }
 
-void AUPPlayerController::TryOpenStorage(const IStorageActorInterface* StorageInterface) const
+void AUPPlayerController::TryOpenStorage(const IStorageInterface* StorageInterface, EStorageRelation Relation) const
 {
-	check(!HasAuthority());
 	NULLCHECK(StorageInterface);
-}
-
-void AUPPlayerController::TryOpenContainer(UContainerComponent* ContainerComponent,
-                                           EContainerRelationType Relation)
-{
-	NULLCHECK(ContainerComponent);
 	NULLCHECK(GameplayHUDWidgetInstance);
 	check(!HasAuthority()); // Client only
 
-	IStorageActorInterface* ContainerInterface = ContainerComponent->GetOwnerInterface();
-	NULLCHECK(ContainerInterface);
-
 	// Already opened or is not reachable
-	if (IsContainerOpened(ContainerComponent) || !ContainerComponent->IsAccessible(this))
+	if (IsStorageOpened(StorageInterface))
 	{
 		return;
 	}
 
-	ensureAlways(!ContainerComponent->IsA<UProxyContainerComponent>()); // Shouldn't ever occur :E
-
 	bool bResult = true;
 	switch (Relation)
 	{
-	case EContainerRelationType::Inventory:
-	case EContainerRelationType::Disposable:
+	case EStorageRelation::Inventory:
+	case EStorageRelation::Disposable:
 		// Personal containers are natively replicated
-		bResult = GameplayHUDWidgetInstance->AddContainerWidget(ContainerComponent);
+		bResult = GameplayHUDWidgetInstance->AddStorageWidget(StorageInterface);
 		break;
-	case EContainerRelationType::InWorldContainer:
+	case EStorageRelation::InWorldContainer:
 		// TODO bResult if server failed?
 		ServerOpenProxyContainer(ContainerComponent);
 		break;
-	case EContainerRelationType::Invalid:
+	case EStorageRelation::Invalid:
 		UE_LOG(LogController, Error, TEXT("Invalid container type"));
 		return;
 	}
 
 	if (bResult)
 	{
-		OpenedContainers.Add(ContainerComponent);
-		ContainerComponent->OnClientOpened(this);
+		OpenedStorages.Add(StorageInterface);
+		StorageInterface->OnClientOpened(this);
 	}
 }
 
-void AUPPlayerController::TryCloseContainer(UContainerComponent* ContainerComponent)
+void AUPPlayerController::TryCloseStorage(IStorageInterface* StorageInterface)
 {
-	NULLCHECK(ContainerComponent);
+	NULLCHECK(StorageInterface);
 	check(!HasAuthority()); // Client only
 
-	IStorageActorInterface* ContainerInterface = ContainerComponent->GetOwnerInterface();
-
-	if (!IsContainerOpened(ContainerComponent))
+	if (!IsStorageOpened(StorageInterface))
 	{
 		return;
 	}
 
-	OpenedContainers.Remove(ContainerComponent);
+	OpenedStorages.Remove(StorageInterface);
 
 	if (GameplayHUDWidgetInstance)
 	{
-		GameplayHUDWidgetInstance->CloseContainerWidget(ContainerComponent);
+		GameplayHUDWidgetInstance->CloseStorageWidget(StorageInterface);
 	}
 
 	if (ContainerComponent->IsA<UExternalContainerComponent>())
@@ -231,32 +217,32 @@ UProxyContainerComponent* AUPPlayerController::GetProxyContainerComponent(class 
 void AUPPlayerController::UpdateContainerAccessibility()
 {
 	// Close the opened container if its no longer accessible
-	for (int32 i = OpenedContainers.Num() - 1; i >= 0; i--)
+	for (int32 i = OpenedStorages.Num() - 1; i >= 0; i--)
 	{
-		if (OpenedContainers[i]->IsAccessible(this))
+		if (OpenedStorages[i]->IsStorageAccessible(this))
 		{
 			continue;
 		}
 
 		if (HasAuthority())
 		{
-			ClientForceCloseContainer(OpenedContainers[i].Get());
+			ClientForceCloseContainer(OpenedStorages[i].Get());
 		}
 		else
 		{
-			TryCloseContainer(OpenedContainers[i].Get());
+			TryCloseContainer(OpenedStorages[i].Get());
 		}
 	}
 }
 
-void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IStorageActorInterface* ContainerInterface)
+void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IStorageInterface* ContainerInterface)
 {
 	NULLCHECK(ContainerInterface);
 	check(HasAuthority()); // Server only
 
 	UObject* ContainerInterfaceObject = Cast<UObject>(ContainerInterface);
 
-	UContainerComponent* ContainerComponent = IStorageActorInterface::Execute_GetContainerComponent(
+	UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(
 		ContainerInterfaceObject, EContainerNamedSlot::MainItemContainer);
 
 	if (ContainerComponent->IsAccessible(this))
@@ -266,7 +252,7 @@ void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IStorageActorInt
 	}
 
 	// Container is no longer accessible
-	OpenedContainers.Remove(ContainerComponent);
+	OpenedStorages.Remove(ContainerComponent);
 
 	// External containers are accessible only through proxy containers created per-client runtime
 	if (ContainerComponent->IsA<UExternalContainerComponent>())
@@ -292,7 +278,7 @@ void AUPPlayerController::ClientForceCloseContainer_Implementation(UContainerCom
 		GameplayHUDWidgetInstance->CloseContainerWidget(ContainerComponent);
 	}
 
-	OpenedContainers.Remove(ContainerComponent);
+	OpenedStorages.Remove(ContainerComponent);
 	ContainerComponent->OnClientContainerClosed(this);
 }
 
@@ -301,7 +287,7 @@ void AUPPlayerController::ServerCloseProxyContainer_Implementation(UContainerCom
 	NULLCHECK(ContainerComponent);
 	ensureAlways(ContainerComponent->IsA<UExternalContainerComponent>());
 
-	OpenedContainers.Remove(ContainerComponent);
+	OpenedStorages.Remove(ContainerComponent);
 
 	UProxyContainerComponent* ProxyContainerComponent = nullptr;
 	OpenedProxyContainers.RemoveAndCopyValue(ContainerComponent, ProxyContainerComponent);
@@ -339,7 +325,7 @@ void AUPPlayerController::ServerOpenProxyContainer_Implementation(UContainerComp
 	ProxyContainer->InitializeServer(this, ContainerComponent);
 	ProxyContainer->RegisterComponent();
 
-	OpenedContainers.Add(ContainerComponent);
+	OpenedStorages.Add(ContainerComponent);
 	OpenedProxyContainers.Add(ContainerComponent, ProxyContainer);
 }
 
@@ -498,19 +484,19 @@ void AUPPlayerController::HandleUseItemFromContainer(UContainerComponent* Contai
 
 void AUPPlayerController::HandleInventoryToggle()
 {
-	APawn* MyPawn = GetPawn();
-	NULLCHECK(MyPawn);
+	IStorageInterface* Interface = Cast<IStorageInterface>(GetPawn());
+	NULLCHECK(Interface);
 
-	UContainerComponent* ContainerComponent = MyPawn->FindComponentByClass<UInventoryComponent>();
+	UContainerComponent* ContainerComponent = GetPawn()->FindComponentByClass<UInventoryComponent>();
 	NULLCHECK(ContainerComponent);
 
-	if (IsContainerOpened(ContainerComponent))
+	if (IsStorageOpened(Interface))
 	{
-		TryCloseContainer(ContainerComponent);
+		TryCloseStorage(Interface);
 	}
 	else
 	{
-		TryOpenContainer(ContainerComponent, EContainerRelationType::Inventory);
+		TryOpenStorage(Interface, EStorageRelation::Inventory);
 	}
 }
 

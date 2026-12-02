@@ -23,10 +23,10 @@ void UDisposableContainerComponent::DisposeContainer()
 		AUPPlayerController* PC = PawnOwner->GetController<AUPPlayerController>();
 		NULLCHECK(PC);
 
-		IStorageActorInterface* ContainerOwnerInterface = GetOwnerInterface();
+		IStorageInterface* ContainerOwnerInterface = GetOwnerInterface();
 		NULLCHECK(ContainerOwnerInterface);
 
-		PC->TryCloseContainer(this);
+		PC->TryCloseStorage(this);
 	}
 
 	DestroyComponent();
@@ -102,7 +102,7 @@ void UDisposableContainerComponent::OnClientReady()
 
 		if (AUPPlayerController* PC = PawnOwner->GetController<AUPPlayerController>(); PC)
 		{
-			PC->TryOpenContainer(this, EContainerRelationType::Disposable);
+			PC->TryOpenContainer(this, EStorageRelation::Disposable);
 		}
 	}
 }

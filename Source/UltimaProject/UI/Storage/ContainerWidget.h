@@ -22,7 +22,6 @@ protected:
 	virtual void NativeDestruct() override;
 	// ~UUserWidget
 	
-	
 	UFUNCTION()
 	void OnContainerItemsChange();
 	
@@ -42,5 +41,5 @@ public:
 	UContainerComponent* GetContainerComponent() const;
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure)
-	TScriptInterface<IStorageActorInterface> GetContainerInterface() const;
+	TScriptInterface<IStorageInterface> GetContainerInterface() const;
 };

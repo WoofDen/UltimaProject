@@ -3,7 +3,7 @@
 // Engine includes
 #include "StorageSettingsDataAsset.h"
 #include "ContainerTypes.h"
-#include "Interfaces/StorageActorInterface.h"
+#include "Interfaces/StorageInterface.h"
 #include "Net/Serialization/FastArraySerializer.h"
 #include "UltimaProject/Items/Common/ItemData.h"
 
@@ -291,11 +291,10 @@ public:
 	virtual const FContainerItemData& GetItem(int32 Handle) const;
 
 	virtual TSubclassOf<UContainerWidget> GetContainerWidgetClass() const;
-	float GetInteractionRadius() const;
 
 	// Get container location
 	virtual FVector GetContainerOrigin() const;
-	IStorageActorInterface* GetOwnerInterface() const;
+	IStorageInterface* GetOwnerInterface() const;
 	int32 GenerateItemHandle();
 	
 	virtual void InitializeSettings(const FContainerSettings& InSettings);
@@ -371,9 +370,6 @@ public:
 	bool CanStoreItem(const AController* Instigator, const FItemDataVariation& ItemVariation) const;
 
 	virtual bool CanStoreLiquids() const;
-
-	// Can reach & access this container
-	virtual bool IsAccessible(const AController* Instigator) const;
 
 	uint32 GetNumItems() const;
 

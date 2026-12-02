@@ -4,7 +4,7 @@
 #include "GameplayHUDWidget.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Items/Containers/ContainerComponent.h"
-#include "UltimaProject/UI/ContainerWidget.h"
+#include "UltimaProject/UI/Storage/ContainerWidget.h"
 
 // Engine includes
 #include "Blueprint/WidgetTree.h"
@@ -19,26 +19,27 @@
 #include "UltimaProject/UI/GameLogWidget.h"
 #include "UltimaProject/UI/Admin/ItemProps/ItemDebugWidgetManager.h"
 #include "UltimaProject/UI/ContextActions/ContextActionsWidget.h"
+#include "UltimaProject/UI/Storage/StorageWidget.h"
 
-FVector2D UGameplayHUDWidget::GetNewContainerPosition(const UUserWidget* ContainerWidget,
+FVector2D UGameplayHUDWidget::GetNewStoragePosition(const UUserWidget* StorageWidget,
                                                       const UCanvasPanelSlot* CanvasSlot) const
 {
 	NULLCHECK_RETURN(CanvasSlot, FVector2D::ZeroVector);
 	NULLCHECK_RETURN(CanvasSlot->Parent, FVector2D::ZeroVector);
-	NULLCHECK_RETURN(ContainerWidget, FVector2D::ZeroVector);
+	NULLCHECK_RETURN(StorageWidget, FVector2D::ZeroVector);
 
 	FVector2D ParentWidgetSize = CanvasSlot->Parent->GetCachedGeometry().GetLocalSize();
-	FVector2D ContainerWidgetSize = ContainerWidget->GetDesiredSize();
+	FVector2D WidgetSize = StorageWidget->GetDesiredSize();
 
 	// Try to place a new container above the prev one
-	FVector2D NewPosition = LastOpenedContainerPosition + ContainerOffsetStep;
-	if (NewPosition.X + ContainerWidgetSize.X >= ParentWidgetSize.X)
+	FVector2D NewPosition = LastOpenedStoragePosition + StorageOffsetStep;
+	if (NewPosition.X + WidgetSize.X >= ParentWidgetSize.X)
 	{
-		NewPosition.X = ContainerDefaultOffset.X;
+		NewPosition.X = StorageDefaultOffset.X;
 	}
-	if (NewPosition.Y + ContainerWidgetSize.Y >= ParentWidgetSize.Y)
+	if (NewPosition.Y + WidgetSize.Y >= ParentWidgetSize.Y)
 	{
-		NewPosition.Y = ContainerDefaultOffset.Y;
+		NewPosition.Y = StorageDefaultOffset.Y;
 	}
 
 	return NewPosition;
@@ -221,66 +222,66 @@ void UGameplayHUDWidget::OnContextActionActivated(TSubclassOf<UContextActionHand
 	UContextActionHandler::HandleActionFromCDO(PC, HandlerClass, SourceItem);
 }
 
-bool UGameplayHUDWidget::IsContainerOpened(UContainerComponent* ContainerComponent)
+bool UGameplayHUDWidget::IsStorageOpened(const IStorageInterface* StorageActorInterface)
 {
-	NULLCHECK_RETURN_LOG(ContainerComponent, false, Error, "UGameplayHUDWidget::IsContainerOpened null container");
-	check(ContainerComponent->GetNetMode() != NM_DedicatedServer);
+	NULLCHECK_RETURN_LOG(StorageActorInterface, false, Error, "UGameplayHUDWidget::IsStorageOpened");
+	check(GetOwningPlayer()->GetNetMode() != NM_DedicatedServer);
 
-	return OpenedContainers.Contains(ContainerComponent->GetOriginContainer());
+	return OpenedStorages.Contains(StorageActorInterface);
 }
 
-bool UGameplayHUDWidget::AddContainerWidget(UContainerComponent* ContainerComponent)
+bool UGameplayHUDWidget::AddStorageWidget(const IStorageInterface* StorageActorInterface)
 {
-	NULLCHECK_RETURN(ContainersStackWidget, false);
-	NULLCHECK_RETURN(ContainerComponent, false);
+	NULLCHECK_RETURN(StorageStackWidget, false);
+	NULLCHECK_RETURN(StorageActorInterface, false);
 
-	check(ContainerComponent->GetNetMode() != NM_DedicatedServer);
+	check(GetOwningPlayer()->GetNetMode() != NM_DedicatedServer);
 
-	if (IsContainerOpened(ContainerComponent))
+	if (IsStorageOpened(StorageActorInterface))
 	{
 		return false;
 	}
 
-	TSubclassOf<UContainerWidget> ContainerClass = ContainerComponent->GetContainerWidgetClass();
-	if (!IsValid(ContainerClass))
-	{
-		return false;
-	}
+	UStorageSettingsDataAsset* StorageSettingsDataAsset = StorageActorInterface->GetStorageSettingsDataAsset();
+	NULLCHECK_RETURN(StorageSettingsDataAsset, false);
+	
+	TSubclassOf<UStorageWidget> StorageClass = StorageSettingsDataAsset->StorageWidgetClass;
+	NULLCHECK_RETURN(StorageClass, false);
 
-	UContainerWidget* Widget = CreateWidget<UContainerWidget>(GetOwningPlayer(), ContainerClass);
-	NULLCHECK_RETURN(Widget, false);
+	UStorageWidget* StorageWidget = CreateWidget<UStorageWidget>(GetOwningPlayer(), StorageClass);
+	NULLCHECK_RETURN(StorageWidget, false);
 
-	Widget->SetContainerComponent(ContainerComponent);
+	StorageWidget->SetStorageActor(StorageActorInterface);
 
-	if (UPanelSlot* AddedSlot = ContainersStackWidget->AddChild(Widget))
+	if (UPanelSlot* AddedSlot = StorageStackWidget->AddChild(StorageWidget))
 	{
 		if (UCanvasPanelSlot* CanvasSlot = StaticCast<UCanvasPanelSlot*>(AddedSlot))
 		{
-			FVector2D Position = GetNewContainerPosition(Widget, CanvasSlot);
+			FVector2D Position = GetNewStoragePosition(StorageWidget, CanvasSlot);
 
 			CanvasSlot->SetPosition(Position);
-			LastOpenedContainerPosition = Position;
+			LastOpenedStoragePosition = Position;
 		}
 	}
 
-	OpenedContainers.Add(ContainerComponent->GetOriginContainer(), Widget);
+	OpenedStorages.Add(StorageActorInterface, StorageWidget);
 	return true;
 }
 
-void UGameplayHUDWidget::CloseContainerWidget(UContainerComponent* ContainerComponent)
+void UGameplayHUDWidget::CloseStorageWidget(IStorageInterface* StorageActorInterface)
 {
-	NULLCHECK(ContainerComponent);
-	check(ContainerComponent->GetNetMode() != NM_DedicatedServer);
+	NULLCHECK(StorageActorInterface);
+	check(GetOwningPlayer()->GetNetMode() != NM_DedicatedServer);
 
-	TObjectPtr<UUserWidget> ContainerWidget = nullptr;
-	OpenedContainers.RemoveAndCopyValue(ContainerComponent, ContainerWidget);
+	TObjectPtr<UUserWidget> StorageWidget = nullptr;
+	OpenedStorages.RemoveAndCopyValue(StorageActorInterface, StorageWidget);
 
-	if (IsValid(ContainerWidget) && ContainerWidget->IsValidLowLevel())
+	if (IsValid(StorageWidget) && StorageWidget->IsValidLowLevel())
 	{
-		ContainerWidget->RemoveFromParent();
+		StorageWidget->RemoveFromParent();
 	}
 
-	LastOpenedContainerPosition -= ContainerOffsetStep;
+	LastOpenedStoragePosition -= StorageOffsetStep;
 }
 
 void UGameplayHUDWidget::SetFocusedContainerItem(UContainerItem* ContainerItem)

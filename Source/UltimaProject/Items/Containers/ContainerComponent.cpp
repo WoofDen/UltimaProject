@@ -242,7 +242,7 @@ void UContainerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		if (AUPPlayerController* UPPC = Cast<AUPPlayerController>(PC); UPPC && UPPC->GetNetMode() == NM_Client)
 		{
-			UPPC->TryCloseContainer(this);
+			UPPC->TryCloseStorage(this);
 		}
 	}
 
@@ -279,22 +279,6 @@ bool UContainerComponent::FindDropTransform(FTransform& Result) const
 TSubclassOf<UContainerWidget> UContainerComponent::GetContainerWidgetClass() const
 {
 	return Settings.ContainerWidgetClass;
-}
-
-float UContainerComponent::GetInteractionRadius() const
-{
-	// Retrieve interaction data from Item
-	// TODO doesn't handle character and non-item cases
-	if (AItem* ItemOwner = GetOwner<AItem>())
-	{
-		if (const UItemDataAsset* ItemData = ItemOwner->GetItemData().GetStaticData())
-		{
-			return ItemData->InteractionRadius;
-		};
-	}
-
-
-	return 0;
 }
 
 FVector UContainerComponent::GetContainerOrigin() const
@@ -942,9 +926,9 @@ const TArray<FContainerLiquidData>& UContainerComponent::GetLiquids() const
 	return LiquidsData.Liquids;
 }
 
-IStorageActorInterface* UContainerComponent::GetOwnerInterface() const
+IStorageInterface* UContainerComponent::GetOwnerInterface() const
 {
-	return Cast<IStorageActorInterface>(GetOwner());
+	return Cast<IStorageInterface>(GetOwner());
 }
 
 bool UContainerComponent::CanStoreItem_Implementation(const AController* Instigator, const FItemDataVariation& ItemVariation) const
@@ -955,26 +939,6 @@ bool UContainerComponent::CanStoreItem_Implementation(const AController* Instiga
 bool UContainerComponent::CanStoreLiquids() const
 {
 	return Settings.DefaultLiquidCapacity > 0;
-}
-
-bool UContainerComponent::IsAccessible(const AController* Instigator) const
-{
-	NULLCHECK_RETURN(Instigator, false);
-
-	const APawn* Pawn = Instigator->GetPawn();
-	const AActor* Owner = GetOwner();
-	NULLCHECK_RETURN(Pawn, false);
-	NULLCHECK_RETURN(Owner, false);
-
-	const float InteractionRadius = GetInteractionRadius();
-	const float Distance = FVector::Distance(Pawn->GetActorLocation(), GetContainerOrigin());
-
-	if (Distance > InteractionRadius)
-	{
-		return false;
-	}
-
-	return true;
 }
 
 uint32 UContainerComponent::GetNumItems() const

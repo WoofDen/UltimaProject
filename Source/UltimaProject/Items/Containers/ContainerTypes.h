@@ -4,7 +4,7 @@
 
 class UContainerWidget;
 
-enum class EContainerRelationType : uint8
+enum class EStorageRelation : uint8
 {
 	Invalid = 0 UMETA(Hidden),
 

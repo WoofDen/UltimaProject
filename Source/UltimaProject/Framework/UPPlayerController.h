@@ -58,24 +58,22 @@ public:
 
 #pragma region Containers
 	/**
-	 * List of opened containers
+	 * List of opened storages
 	 * Client version of the array contains all opened containers while server version - only external containers. 
 	 * ( Currently, no need to track own containers on the server like inventories or own pursue )
 	 */
-	TArray<TWeakInterfacePtr<UContainerComponent>> OpenedContainers;
+	TArray<TWeakInterfacePtr<IStorageInterface>> OpenedStorages;
 
-	// List of opened proxy containers. Server only
+	// List of opened proxy storages. Server only
 	// Key is the origin container ( UExternalContainerComponent ) and value is the corresponding proxy for this client
 	UPROPERTY()
 	TMap<const UContainerComponent*, class UProxyContainerComponent*> OpenedProxyContainers;
 
 public:
-	bool IsContainerOpened(const UContainerComponent* ContainerComponent) const;
+	bool IsStorageOpened(const IStorageInterface* StorageInterface) const;
 
-	void TryOpenStorage(const IStorageActorInterface* StorageInterface) const;
-
-	void TryOpenContainer(UContainerComponent* ContainerComponent, EContainerRelationType Relation);
-	void TryCloseContainer(UContainerComponent* ContainerComponent);
+	void TryOpenStorage(const IStorageInterface* StorageInterface,  EStorageRelation Relation) const;
+	void TryCloseStorage(IStorageInterface* StorageInterface);
 
 	UProxyContainerComponent* GetProxyContainerComponent(class UExternalContainerComponent* ContainerComponent);
 
@@ -84,7 +82,7 @@ private:
 
 	void UpdateContainerAccessibility();
 
-	void OnOpenedContainerAccessibilityUpdated(IStorageActorInterface* ContainerInterface);
+	void OnOpenedContainerAccessibilityUpdated(IStorageInterface* ContainerInterface);
 
 	// Reliable: a dropped open/close would leave the client UI and the server proxy out of sync (or leak a proxy)
 	UFUNCTION(Server, Reliable)

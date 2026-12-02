@@ -42,3 +42,29 @@ UContainerComponent* AChestBase::GetContainerComponent_Implementation(EContainer
 		return nullptr;
 	}
 }
+
+UStorageSettingsDataAsset* AChestBase::GetStorageSettingsDataAsset() const
+{
+	return StorageSettings.LoadSynchronous();
+}
+
+bool AChestBase::IsStorageAccessible(const AController* Instigator) const
+{
+	NULLCHECK_RETURN(Instigator, false);
+
+	const APawn* Pawn = Instigator->GetPawn();
+	const UItemDataAsset* ItemData = GetItemData().GetStaticData();
+
+	NULLCHECK_RETURN(ItemData, false);
+	NULLCHECK_RETURN(Pawn, false);
+	
+	const float InteractionRadius = ItemData->InteractionRadius;
+	const float Distance = FVector::Distance(Pawn->GetActorLocation(), GetActorLocation());
+
+	if (Distance > InteractionRadius)
+	{
+		return false;
+	}
+
+	return true;
+}

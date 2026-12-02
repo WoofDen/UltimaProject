@@ -38,6 +38,16 @@ UContainerComponent* AUPCharacter::GetContainerComponent_Implementation(EContain
 	}
 }
 
+UStorageSettingsDataAsset* AUPCharacter::GetStorageSettingsDataAsset() const
+{
+	return PlayerStorageSettings;	
+}
+
+bool AUPCharacter::IsStorageAccessible(const AController* Instigator) const
+{
+	return Instigator && Instigator == GetController();	
+}
+
 void AUPCharacter::InitializeInventory()
 {
 	NULLCHECK(PlayerStorageSettings);

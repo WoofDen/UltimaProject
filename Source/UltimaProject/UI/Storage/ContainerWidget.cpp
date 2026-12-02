@@ -43,7 +43,7 @@ UContainerComponent* UContainerWidget::GetContainerComponent() const
 	return ContainerComponent.Get();
 }
 
-TScriptInterface<IStorageActorInterface> UContainerWidget::GetContainerInterface() const
+TScriptInterface<IStorageInterface> UContainerWidget::GetContainerInterface() const
 {
 	NULLCHECK_SP_RETURN(ContainerComponent, nullptr);
 	
@@ -51,7 +51,7 @@ TScriptInterface<IStorageActorInterface> UContainerWidget::GetContainerInterface
 	UContainerComponent* OriginContainer = ContainerComponent->GetOriginContainer();
 	NULLCHECK_RETURN(OriginContainer, nullptr);
 	
-	TScriptInterface<IStorageActorInterface> Interface;
+	TScriptInterface<IStorageInterface> Interface;
 	Interface.SetInterface(OriginContainer->GetOwnerInterface());
 	Interface.SetObject(OriginContainer->GetOwner());
 	
