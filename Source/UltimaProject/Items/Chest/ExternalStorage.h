@@ -30,7 +30,7 @@ public:
 	// ~AActor
 
 	// IStorageActorInterface
-	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
+	[[nodiscard]] virtual const UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
 	virtual bool IsStorageAccessible(const AController* Instigator) const override;
 	virtual TArray<UContainerComponent*> GetContainerComponents_Implementation() override;
 	// ~IStorageActorInterface

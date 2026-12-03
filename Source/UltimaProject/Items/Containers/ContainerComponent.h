@@ -363,10 +363,6 @@ protected:
 #pragma region Helpers & validators
 
 public:
-	// Returns self unless the container represents another container (see UProxyContainerComponent)
-	virtual UContainerComponent* GetOriginContainer();
-	virtual UContainerComponent* GetListenContainer();
-
 	// Find a position nearby where we can safely drop an item
 	bool FindDropTransform(FTransform& Result) const;
 

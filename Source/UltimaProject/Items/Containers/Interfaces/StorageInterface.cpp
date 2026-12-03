@@ -1,6 +1,6 @@
 ﻿#include "StorageInterface.h"
 
-UStorageSettingsDataAsset* IStorageInterface::GetStorageSettingsDataAsset() const
+const UStorageSettingsDataAsset* IStorageInterface::GetStorageSettingsDataAsset() const
 {
 	return nullptr;
 }

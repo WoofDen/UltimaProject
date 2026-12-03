@@ -242,7 +242,7 @@ bool UGameplayHUDWidget::AddStorageWidget(IStorageInterface* StorageActorInterfa
 		return false;
 	}
 
-	UStorageSettingsDataAsset* StorageSettingsDataAsset = StorageActorInterface->GetStorageSettingsDataAsset();
+	const UStorageSettingsDataAsset* StorageSettingsDataAsset = StorageActorInterface->GetStorageSettingsDataAsset();
 	NULLCHECK_RETURN(StorageSettingsDataAsset, false);
 	
 	TSubclassOf<UStorageWidget> StorageClass = StorageSettingsDataAsset->StorageWidgetClass;
@@ -251,7 +251,7 @@ bool UGameplayHUDWidget::AddStorageWidget(IStorageInterface* StorageActorInterfa
 	UStorageWidget* StorageWidget = CreateWidget<UStorageWidget>(GetOwningPlayer(), StorageClass);
 	NULLCHECK_RETURN(StorageWidget, false);
 
-	StorageWidget->SetStorageActor(StorageActorInterface);
+	StorageWidget->InitializeFromStorage(StorageActorInterface);
 
 	if (UPanelSlot* AddedSlot = StorageStackWidget->AddChild(StorageWidget))
 	{

@@ -47,13 +47,9 @@ TScriptInterface<IStorageInterface> UContainerWidget::GetContainerInterface() co
 {
 	NULLCHECK_SP_RETURN(ContainerComponent, nullptr);
 	
-	// If a proxy container, return the origin
-	UContainerComponent* OriginContainer = ContainerComponent->GetOriginContainer();
-	NULLCHECK_RETURN(OriginContainer, nullptr);
-	
 	TScriptInterface<IStorageInterface> Interface;
-	Interface.SetInterface(OriginContainer->GetOwnerInterface());
-	Interface.SetObject(OriginContainer->GetOwner());
+	Interface.SetInterface(ContainerComponent->GetOwnerInterface());
+	Interface.SetObject(ContainerComponent->GetOwner());
 	
 	return Interface;
 }

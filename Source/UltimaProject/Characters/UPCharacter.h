@@ -91,7 +91,7 @@ public:
 	// IStorageActorInterface
 	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;
 	virtual TArray<UContainerComponent*> GetContainerComponents_Implementation() override;
-	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
+	virtual const UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const override;
 	virtual bool IsStorageAccessible(const AController* AccessInstigator) const override;
 	// ~IStorageActorInterface
 	

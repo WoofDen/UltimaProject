@@ -278,7 +278,7 @@ void AUPPlayerController::HandleDropAction(UContainerComponent* SourceContainer,
 	ensureAlways(IsValid(ASC));
 
 	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
-	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer->GetOriginContainer(), ContainerItemHandle);
+	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer, ContainerItemHandle);
 
 	FGameplayAbilityTargetData_DropOperation* DropDataPtr = new FGameplayAbilityTargetData_DropOperation();
 	DropDataPtr->ItemAmount = ItemAmount;
@@ -310,7 +310,7 @@ void AUPPlayerController::HandlePickupAction(AItem* SourceItem,
 
 	FGameplayAbilityTargetData_PickupOperation* PickupDataPtr = new FGameplayAbilityTargetData_PickupOperation();
 	PickupDataPtr->ItemAmount = ItemAmount;
-	PickupDataPtr->TargetContainer = TargetContainer->GetOriginContainer();
+	PickupDataPtr->TargetContainer = TargetContainer;
 
 	FGameplayAbilityTargetDataHandle Handle;
 	Handle.Add(InteractDataPtr);
@@ -368,7 +368,7 @@ void AUPPlayerController::HandleUseItemFromContainer(UContainerComponent* Contai
 	NULLCHECK(Container);
 
 	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
-	UContainerComponent* ContainerComponent = Container->GetOriginContainer();
+	UContainerComponent* ContainerComponent = Container;
 	NULLCHECK(ContainerComponent);
 	NULLCHECK(ASC);
 
@@ -380,9 +380,6 @@ void AUPPlayerController::HandleInventoryToggle()
 {
 	IStorageInterface* Interface = Cast<IStorageInterface>(GetPawn());
 	NULLCHECK(Interface);
-
-	UContainerComponent* ContainerComponent = GetPawn()->FindComponentByClass<UInventoryContainerComponent>();
-	NULLCHECK(ContainerComponent);
 
 	if (IsStorageOpened(Interface))
 	{
@@ -406,11 +403,11 @@ void AUPPlayerController::HandleRelocateItem(UContainerComponent* SourceContaine
 	NULLCHECK(ASC);
 
 	FGameplayAbilityTargetData_Interaction* InteractDataPtr = new FGameplayAbilityTargetData_Interaction();
-	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer->GetOriginContainer(), ContainerItemHandle);
+	InteractDataPtr->ItemDataVariation = FItemDataVariation(SourceContainer, ContainerItemHandle);
 
 	FGameplayAbilityTargetData_RelocateOperation* RelocateDataPtr = new FGameplayAbilityTargetData_RelocateOperation();
 	RelocateDataPtr->ItemAmount = ItemAmount;
-	RelocateDataPtr->TargetContainer = TargetContainer->GetOriginContainer();
+	RelocateDataPtr->TargetContainer = TargetContainer;
 
 	FGameplayAbilityTargetDataHandle Handle;
 	Handle.Add(InteractDataPtr);

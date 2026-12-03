@@ -31,6 +31,7 @@ UContainerComponent* AUPCharacter::GetContainerComponent_Implementation(EContain
 	switch (Slot)
 	{
 	case EContainerNamedSlot::MainContainer:
+	case EContainerNamedSlot::MainItemContainer:
 	case EContainerNamedSlot::AnyItemContainer:
 		return InventoryComponent;
 	default:
@@ -46,7 +47,7 @@ TArray<UContainerComponent*> AUPCharacter::GetContainerComponents_Implementation
 	return Result;
 }
 
-UStorageSettingsDataAsset* AUPCharacter::GetStorageSettingsDataAsset() const
+const UStorageSettingsDataAsset* AUPCharacter::GetStorageSettingsDataAsset() const
 {
 	return PlayerStorageSettings;
 }
@@ -60,9 +61,9 @@ void AUPCharacter::InitializeInventory()
 {
 	NULLCHECK(PlayerStorageSettings);
 
-	const FContainerSettings* InventorySettingsPtr = PlayerStorageSettings->Containers.Find(EContainerNamedSlot::MainContainer);
+	const FContainerSettings* InventorySettingsPtr = PlayerStorageSettings->GetContainerSettings(EContainerNamedSlot::AnyItemContainer);
 
-	NULLCHECK_LOG(InventorySettingsPtr, Error, "No MainContainer found");
+	NULLCHECK_LOG(InventorySettingsPtr, Error, "No item container found for player's inventory");
 
 	const UClass* InventoryClass = IsValid(InventorySettingsPtr->ContainerComponentClass)
 		                               ? *InventorySettingsPtr->ContainerComponentClass
@@ -74,6 +75,7 @@ void AUPCharacter::InitializeInventory()
 
 	if (HasAuthority())
 	{
+		// Client copy is mapped by name (net addressable), only the server registers it for replication
 		InventoryComponent->SetIsReplicated(true);
 	}
 

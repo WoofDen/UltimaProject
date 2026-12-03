@@ -3,51 +3,37 @@
 #include "StorageWidget.h"
 
 #include "ContainerWidget.h"
+#include "Blueprint/WidgetTree.h"
 #include "UltimaProject/Common/Macro.h"
 
-void UStorageWidget::SetStorageActor(IStorageInterface* InStorageActor)
+class UWidgetBlueprint;
+
+void UStorageWidget::InitializeFromStorage(IStorageInterface* InStorageActor)
 {
 	NULLCHECK(InStorageActor);
 
 	// could be initialized only once for now
-	if (ensureAlways(!StorageActor.IsValid()))
+	if (StorageActor.IsValid())
 	{
+		checkNoEntry()
 		return;
 	}
 
 	StorageActor = InStorageActor;
-}
 
-void UStorageWidget::NativePreConstruct()
-{
-	Super::NativePreConstruct();
-
-	if (!StorageSettings.IsNull())
+	// Iterate over all configured containers and connect them to their widgets
+	for (UContainerWidget* ContainerWidget : GetContainerWidgets())
 	{
-		BuildStorageWidget();
+		UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(Cast<UObject>(InStorageActor), ContainerWidget->ContainerNamedSlot);
+
+		if (!ensureAlways(ContainerComponent))
+		{
+			// UI has a widget for a container but the owner doesn't have it
+			ContainerWidget->SetVisibility(ESlateVisibility::Hidden);
+			continue;
+		}
+
+		// Connect UI with container component
+		ContainerWidget->SetContainerComponent(ContainerComponent);
 	}
-}
-
-void UStorageWidget::BuildStorageWidget()
-{
-	UStorageSettingsDataAsset* StorageSettingsDataAsset = StorageSettings.LoadSynchronous();
-	NULLCHECK(StorageSettingsDataAsset);
-
-	for (const auto& ContainerPair : StorageSettingsDataAsset->Containers)
-	{
-		UContainerWidget* Widget = BuildContainerWidget(ContainerPair.Value);
-	}
-}
-
-UContainerWidget* UStorageWidget::BuildContainerWidget(const FContainerSettings& Container)
-{
-	NULLCHECK_RETURN(StorageCanvas, nullptr);
-	NULLCHECK_RETURN(Container.ContainerWidgetClass, nullptr);
-
-	UContainerWidget* Widget = CreateWidget<UContainerWidget>(this, Container.ContainerWidgetClass);
-	NULLCHECK_RETURN(Widget, nullptr);
-	
-	StorageCanvas->AddChild(Widget);
-
-	return Widget;
 }

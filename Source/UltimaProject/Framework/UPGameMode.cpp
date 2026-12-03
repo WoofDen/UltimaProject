@@ -1,13 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "UPGameMode.h"
-
-#include "EngineUtils.h"
 #include "UPPlayerController.h"
-#include "Components/CapsuleComponent.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "NavMesh/RecastNavMesh.h"
 #include "UltimaProject/Characters/UPCharacter.h"
 
 AUPGameMode::AUPGameMode()

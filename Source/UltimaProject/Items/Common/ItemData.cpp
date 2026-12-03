@@ -205,7 +205,7 @@ void FItemData::SetStaticData(const UItemDataAsset* InStaticData)
 {
 	ensureAlways(::IsValid(InStaticData));
 
-	TSoftObjectPtr<UItemDataAsset> InStaticDataSoftPtr(InStaticData);
+	TSoftObjectPtr<const UItemDataAsset> InStaticDataSoftPtr(InStaticData);
 	SetStaticData(InStaticDataSoftPtr);
 }
 

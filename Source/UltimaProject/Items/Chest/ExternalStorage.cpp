@@ -54,7 +54,7 @@ UContainerComponent* AExternalStorage::GetContainerComponent_Implementation(ECon
 	return nullptr;
 }
 
-UStorageSettingsDataAsset* AExternalStorage::GetStorageSettingsDataAsset() const
+const UStorageSettingsDataAsset* AExternalStorage::GetStorageSettingsDataAsset() const
 {
 	return StorageSettings.LoadSynchronous();
 }

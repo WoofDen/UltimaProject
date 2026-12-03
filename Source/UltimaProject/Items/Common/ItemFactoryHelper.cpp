@@ -9,14 +9,17 @@ UItemFactoryHelper::UItemFactoryHelper()
 {
 }
 
-bool UItemFactoryHelper::SpawnItemInContainer(const FItemDataDefinition& Definition,
-                                              UContainerComponent* Container)
+bool UItemFactoryHelper::SpawnItemInStorageFromDefinition(const FItemDataDefinition& Definition, UObject* Storage)
 {
-	NULLCHECK_RETURN(Container, false);
+	IStorageInterface* StorageInterface = Cast<IStorageInterface>(Storage);
+	NULLCHECK_RETURN(StorageInterface, false);
 
 	FItemData ItemData = FItemData(Definition);
 
-	if (!Container->AddItem(MoveTemp(ItemData)).IsSuccess(true))
+	UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(Storage, EContainerNamedSlot::AnyItemContainer);
+	NULLCHECK_RETURN(ContainerComponent, false);
+
+	if (!ContainerComponent->AddItem(MoveTemp(ItemData)).IsSuccess(true))
 	{
 		return false;
 	}
@@ -24,10 +27,12 @@ bool UItemFactoryHelper::SpawnItemInContainer(const FItemDataDefinition& Definit
 	return true;
 }
 
-bool UItemFactoryHelper::SpawnItemInContainerFromAsset(const UItemDataAsset* ItemDataAsset,
-                                                       UContainerComponent* Container)
+bool UItemFactoryHelper::SpawnItemInStorage(const UItemDataAsset* ItemDataAsset, UObject* Storage)
 {
 	NULLCHECK_RETURN(ItemDataAsset, false);
+
+	IStorageInterface* StorageInterface = Cast<IStorageInterface>(Storage);
+	NULLCHECK_RETURN(StorageInterface, false);
 
 	FItemData ItemData;
 
@@ -35,7 +40,11 @@ bool UItemFactoryHelper::SpawnItemInContainerFromAsset(const UItemDataAsset* Ite
 	ItemData.PreInitialize();
 	ItemData.SetAmount(1);
 
-	if (!Container->AddItem(MoveTemp(ItemData)).IsSuccess(true))
+	UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(Storage, EContainerNamedSlot::AnyItemContainer);
+
+	NULLCHECK_RETURN(StorageInterface, false);
+
+	if (!ContainerComponent->AddItem(MoveTemp(ItemData)).IsSuccess(true))
 	{
 		return false;
 	}

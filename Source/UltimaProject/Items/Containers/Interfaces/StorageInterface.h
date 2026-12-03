@@ -23,7 +23,7 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	TArray<UContainerComponent*> GetContainerComponents();
 
-	virtual UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const;
+	virtual const UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const;
 	virtual bool IsStorageAccessible(const AController* Instigator) const;
 
 	virtual void OnOpened(AController* Instigator);

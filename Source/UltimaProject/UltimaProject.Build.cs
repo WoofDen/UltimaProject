@@ -10,6 +10,9 @@ namespace UnrealBuildTool.Rules
 		{
 			PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
+			// Must match the engine's Iris setup, otherwise FFastArraySerializer dirty tracking doesn't reach Iris
+			SetupIrisSupport(Target);
+
 			PublicDependencyModuleNames.AddRange(new string[]
 			{
 				"Core", 

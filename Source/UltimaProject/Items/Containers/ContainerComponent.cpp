@@ -41,15 +41,12 @@ void FContainerItemArray::PostReplicatedAdd(const TArrayView<int32> AddedIndices
 	}
 
 	// Propagate changes to client
-	if (UContainerComponent* ListenContainer = ContainerComponent->GetListenContainer())
+	for (int32 Index : AddedIndices)
 	{
-		for (int32 Index : AddedIndices)
-		{
-			ListenContainer->NotifyContainerItemChanged(Items[Index]);
-		}
-
-		ListenContainer->NotifyContainerItemsChanged();
+		ContainerComponent->NotifyContainerItemChanged(Items[Index]);
 	}
+
+	ContainerComponent->NotifyContainerItemsChanged();
 }
 
 void FContainerItemArray::PostReplicatedChange(const TArrayView<int32> ChangedIndices, int32 FinalSize)
@@ -62,15 +59,12 @@ void FContainerItemArray::PostReplicatedChange(const TArrayView<int32> ChangedIn
 	}
 
 	// Propagate changes to client
-	if (UContainerComponent* ListenContainer = ContainerComponent->GetListenContainer())
+	for (int32 Index : ChangedIndices)
 	{
-		for (int32 Index : ChangedIndices)
-		{
-			ListenContainer->NotifyContainerItemChanged(Items[Index]);
-		}
-
-		ListenContainer->NotifyContainerItemsChanged();
+		ContainerComponent->NotifyContainerItemChanged(Items[Index]);
 	}
+
+	ContainerComponent->NotifyContainerItemsChanged();
 }
 
 void FContainerItemArray::PreReplicatedRemove(const TArrayView<int32> RemovedIndices, int32 FinalSize)
@@ -87,7 +81,7 @@ void FContainerItemArray::PreReplicatedRemove(const TArrayView<int32> RemovedInd
 	if (UWorld* World = ContainerComponent->GetWorld())
 	{
 		World->GetTimerManager().SetTimerForNextTick(
-			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent->GetListenContainer())]
+			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent)]
 			{
 				if (WeakContainerPtr.IsValid())
 				{
@@ -104,10 +98,7 @@ void FContainerLiquidArray::PostReplicatedAdd(const TArrayView<int32> AddedIndic
 	if (!AddedIndices.IsEmpty())
 	{
 		// Propagate changes to client
-		if (UContainerComponent* ListenContainer = ContainerComponent->GetListenContainer())
-		{
-			ListenContainer->NotifyLiquidsChanged();
-		}
+		ContainerComponent->NotifyLiquidsChanged();
 	}
 }
 
@@ -121,10 +112,7 @@ void FContainerLiquidArray::PostReplicatedChange(const TArrayView<int32> Changed
 	}
 
 	// Propagate changes to client
-	if (UContainerComponent* ListenContainer = ContainerComponent->GetListenContainer())
-	{
-		ListenContainer->NotifyLiquidsChanged();
-	}
+	ContainerComponent->NotifyLiquidsChanged();
 }
 
 void FContainerLiquidArray::PreReplicatedRemove(const TArrayView<int32> RemovedIndices, int32 FinalSize)
@@ -140,7 +128,7 @@ void FContainerLiquidArray::PreReplicatedRemove(const TArrayView<int32> RemovedI
 	if (UWorld* World = ContainerComponent->GetWorld())
 	{
 		World->GetTimerManager().SetTimerForNextTick(
-			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent->GetListenContainer())]
+			[WeakContainerPtr = TWeakObjectPtr(ContainerComponent)]
 			{
 				if (WeakContainerPtr.IsValid())
 				{
@@ -235,7 +223,7 @@ bool UContainerComponent::IsAccessible(const AController* Instigator) const
 	{
 		return Owner->IsStorageAccessible(Instigator);
 	}
-	
+
 	return false;
 }
 
@@ -288,19 +276,13 @@ void UContainerComponent::NotifyContainerItemsChanged_Implementation()
 		Owner->ForceNetUpdate();
 	}
 
-	if (UContainerComponent* ListenContainer = GetListenContainer())
-	{
-		ListenContainer->OnContainerItemsChanged.Broadcast();
-	}
+	OnContainerItemsChanged.Broadcast();
 }
 
 void UContainerComponent::NotifyContainerItemChanged_Implementation(const FContainerItemData& Item)
 {
-	if (UContainerComponent* ListenContainer = GetListenContainer())
-	{
-		int32 Handle = Item.GetHandle();
-		ListenContainer->OnContainerItemChanged.Broadcast(Handle);
-	}
+	int32 Handle = Item.GetHandle();
+	OnContainerItemChanged.Broadcast(Handle);
 }
 
 void UContainerComponent::OnClientOpened(AUPPlayerController* Instigator)
@@ -425,7 +407,7 @@ FItemTransactionResult UContainerComponent::MoveItem(UContainerComponent* Source
 	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
 	// Always operate on the real storage, never on a proxy (proxy's own ContainerItems is empty)
-	SourceContainer = SourceContainer->GetOriginContainer();
+	SourceContainer = SourceContainer;
 	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
 	// IMPORTANT: references into ContainerItems.Items are invalidated by any Add/Remove on that container
@@ -701,7 +683,7 @@ FItemTransactionResult UContainerComponent::MoveLiquid(UContainerComponent* Sour
 	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
 	// Operate on the real storage, never on a proxy copy
-	SourceContainer = SourceContainer->GetOriginContainer();
+	SourceContainer = SourceContainer;
 	NULLCHECK_RETURN(SourceContainer, InvalidItemTransactionResult);
 
 	const float TargetCapacityTotal = GetLiquidCapacity();
@@ -807,10 +789,7 @@ bool UContainerComponent::RemoveItem(FContainerItemData& ItemData)
 
 void UContainerComponent::NotifyLiquidsChanged_Implementation()
 {
-	if (UContainerComponent* ListenContainer = GetListenContainer())
-	{
-		ListenContainer->OnLiquidsChanged.Broadcast();
-	}
+	OnLiquidsChanged.Broadcast();
 }
 
 int32 UContainerComponent::GenerateItemHandle()
@@ -878,16 +857,6 @@ FItemTransactionResult UContainerComponent::RemoveLiquid(const float Amount, TMa
 
 	NotifyLiquidsChanged();
 	return Result;
-}
-
-UContainerComponent* UContainerComponent::GetOriginContainer()
-{
-	return this;
-}
-
-UContainerComponent* UContainerComponent::GetListenContainer()
-{
-	return this;
 }
 
 TArray<FContainerItemData> UContainerComponent::GetItems()

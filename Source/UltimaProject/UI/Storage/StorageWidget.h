@@ -19,21 +19,16 @@ class ULTIMAPROJECT_API UStorageWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	void SetStorageActor(IStorageInterface* InStorageActor);
+	void InitializeFromStorage(IStorageInterface* InStorageActor);
+
+	// Get all container widgets within the storage.
+	// Has to be set on BP side
+	UFUNCTION(BlueprintImplementableEvent)
+	TArray<UContainerWidget*> GetContainerWidgets() const;
 
 protected:
-	UPROPERTY(EditDefaultsOnly)
-	TSoftObjectPtr<UStorageSettingsDataAsset> StorageSettings;
-
 	TWeakInterfacePtr<IStorageInterface> StorageActor;
 
 	UPROPERTY(BlueprintReadOnly, meta=(BindWidget))
 	TObjectPtr<UCanvasPanel> StorageCanvas;
-
-	// UUserWidget
-	virtual void NativePreConstruct() override;
-	// ~UUserWidget
-
-	void BuildStorageWidget();
-	UContainerWidget* BuildContainerWidget(const FContainerSettings& Container);
 };

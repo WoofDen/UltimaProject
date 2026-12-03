@@ -19,11 +19,11 @@ public:
 	UItemFactoryHelper();
 
 	UFUNCTION(BlueprintCallable)
-	static bool SpawnItemInContainer(const FItemDataDefinition& Definition, UContainerComponent* Container);
+	static bool SpawnItemInStorageFromDefinition(const FItemDataDefinition& Definition, UObject* Storage);
 
 	UFUNCTION(BlueprintCallable)
 	static bool
-	SpawnItemInContainerFromAsset(const UItemDataAsset* ItemDataAsset, UContainerComponent* Container);
+	SpawnItemInStorage(const UItemDataAsset* ItemDataAsset, UObject* Storage);
 
 	UFUNCTION(BlueprintCallable)
 	static AItem* SpawnItem(const UObject* WorldContextObject, const FItemDataDefinition& ItemDefinition,
