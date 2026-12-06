@@ -3,7 +3,6 @@
 #include "GameplayAbility_HarvestCrops.h"
 #include "UltimaProject/Common/GameplayTags.h"
 #include "UltimaProject/Common/Macro.h"
-#include "UltimaProject/Items/Containers/Components/DisposableContainerComponent.h"
 
 TArray<FItemDataDefinition> UGameplayAbility_HarvestCrops::GenerateHarvest(const TArray<FPlantCultureHarvest>& Harvests) const
 {
@@ -91,7 +90,9 @@ void UGameplayAbility_HarvestCrops::OnInteractionFinished()
 	const FString ContainerName = FString::Printf(TEXT("%s harvest"), *TargetCrop->GetActorNameOrLabel());
 
 	auto Items = GenerateHarvest(TargetCrop->GetCultureDataAsset()->Harvests);
-	UDisposableContainerComponent::CreateDisposableContainer(PC, ContainerName, TargetCrop->GetHarvestContainerSettings(), Items);
+	
+	// TODO
+	//UDisposableContainerComponent::CreateDisposableContainer(PC, ContainerName, TargetCrop->GetHarvestContainerSettings(), Items);
 
 	TargetCrop->ResetProgress();
 

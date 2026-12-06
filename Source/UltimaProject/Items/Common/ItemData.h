@@ -68,6 +68,8 @@ struct FItemDataVariation
 	
 	const class UItemDataAsset* GetStaticData() const;
 	const struct FItemData& GetItemData() const;
+	
+	friend FArchive& operator<<(FArchive& Ar, FItemDataVariation& A);
 };
 
 USTRUCT(BlueprintType)

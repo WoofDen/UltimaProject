@@ -13,18 +13,16 @@ bool UContextActionHandler_OpenContainer::HandleAction(AUPPlayerController* PC, 
 		return false;
 	}
 
-	UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(ItemVariation.Item.Get(), EContainerNamedSlot::MainContainer);
+	IStorageInterface* StorageInterface = Cast<IStorageInterface>(ItemVariation.Item.Get());
 
-	/*
-	if (PC->IsContainerOpened(ContainerComponent))
+	if (PC->IsStorageOpened(StorageInterface))
 	{
-		PC->TryCloseStorage(ContainerComponent);
+		PC->TryCloseStorage(StorageInterface);
 	}
 	else
 	{
-		PC->TryOpenContainer(ContainerComponent, EStorageRelation::InWorldContainer);
+		PC->TryOpenStorage(StorageInterface, EStorageRelation::InWorldContainer);
 	}
-	*/
 
 	return true;
 }

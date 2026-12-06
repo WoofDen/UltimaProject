@@ -8,7 +8,6 @@
 #include "UltimaProject/Common/GameplayTags.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/Items/Common/Item.h"
-#include "UltimaProject/Items/Containers/Components/InventoryContainerComponent.h"
 
 bool FGameplayAbilityTargetData_PickupOperation::NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
 {

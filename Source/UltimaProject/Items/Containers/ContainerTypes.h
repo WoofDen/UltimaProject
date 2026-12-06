@@ -2,6 +2,7 @@
 
 #include "ContainerTypes.generated.h"
 
+class UContainerComponent;
 class UContainerWidget;
 
 enum class EStorageRelation : uint8
@@ -27,7 +28,7 @@ struct FContainerSettings
 	TSubclassOf<UContainerWidget> ContainerWidgetClass;
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<class UContainerComponent> ContainerComponentClass;
+	TSubclassOf<UContainerComponent> ContainerComponentClass;
 
 	UPROPERTY(EditDefaultsOnly)
 	FString ContainerComponentName;

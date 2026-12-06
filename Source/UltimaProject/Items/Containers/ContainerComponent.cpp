@@ -191,20 +191,24 @@ void UContainerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	{
 		FDoRepLifetimeParams Params;
 		Params.bIsPushBased = true;
-		Params.Condition = COND_OwnerOnly;
+		Params.Condition = COND_None;
 
 		DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ContainerItems, Params);
 	}
 
 	{
 		// Liquids are public (e.g. visible vat fill level of in-world containers), so replicate to everyone.
-		// NOTE: must stay COND_None - in-world containers have no owning connection, COND_OwnerOnly would replicate to nobody
 		FDoRepLifetimeParams Params;
 		Params.bIsPushBased = true; // FastArray MarkItemDirty/MarkArrayDirty mark the push-model state
 		Params.Condition = COND_None;
 
 		DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, LiquidsData, Params);
 	}
+}
+
+bool UContainerComponent::ReplicateSubobjects(class UActorChannel* Channel, class FOutBunch* Bunch, FReplicationFlags* RepFlags)
+{
+	return Super::ReplicateSubobjects(Channel, Bunch, RepFlags);
 }
 
 void UContainerComponent::BeginPlay()
@@ -780,7 +784,7 @@ bool UContainerComponent::RemoveItem(FContainerItemData& ItemData)
 		return false;
 	}
 
-	ContainerItems.Items.RemoveAt(Index);
+	ContainerItems.Items.RemoveAtSwap(Index);
 	ContainerItems.MarkArrayDirty();
 	NotifyContainerItemsChanged();
 

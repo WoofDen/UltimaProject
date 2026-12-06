@@ -5,7 +5,7 @@ public class UltimaProjectEditor : ModuleRules
     {
         PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
         
-        SetupIrisSupport(Target);
+        // SetupIrisSupport(Target);
 
         PrivateDependencyModuleNames.AddRange(
             new string[]

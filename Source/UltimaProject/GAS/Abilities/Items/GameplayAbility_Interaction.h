@@ -20,6 +20,7 @@ struct FGameplayAbilityTargetData_Interaction : public FGameplayAbilityTargetDat
 {
 	GENERATED_USTRUCT_BODY()
 
+	UPROPERTY()
 	FItemDataVariation ItemDataVariation;
 
 	bool NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess);

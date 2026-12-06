@@ -353,3 +353,12 @@ TSoftObjectPtr<UStaticMesh> FItemData::GetStaticMesh() const
 {
 	return GetStaticData()->WorldMesh;
 }
+
+FArchive& operator<<(FArchive& Ar, FItemDataVariation& A)
+{
+	Ar << A.Item;
+	Ar << A.ContainerComponent;
+	Ar << A.ContainerItemHandle;
+
+	return Ar;
+}

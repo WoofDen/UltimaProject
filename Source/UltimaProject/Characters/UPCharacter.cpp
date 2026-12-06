@@ -4,7 +4,6 @@
 #include "Components/ArrowComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "UltimaProject/Common/Macro.h"
-#include "UltimaProject/Items/Containers/Components/InventoryContainerComponent.h"
 
 AUPPlayerController* AUPCharacter::GetPlayerController()
 {
@@ -67,9 +66,9 @@ void AUPCharacter::InitializeInventory()
 
 	const UClass* InventoryClass = IsValid(InventorySettingsPtr->ContainerComponentClass)
 		                               ? *InventorySettingsPtr->ContainerComponentClass
-		                               : UInventoryContainerComponent::StaticClass();
+		                               : UContainerComponent::StaticClass();
 
-	InventoryComponent = NewObject<UInventoryContainerComponent>(this, InventoryClass, *InventorySettingsPtr->ContainerComponentName);
+	InventoryComponent = NewObject<UContainerComponent>(this, InventoryClass, *InventorySettingsPtr->ContainerComponentName);
 	InventoryComponent->InitializeSettings(EContainerNamedSlot::MainContainer, *InventorySettingsPtr);
 	InventoryComponent->SetNetAddressable(); // Map server component to client component on replication
 

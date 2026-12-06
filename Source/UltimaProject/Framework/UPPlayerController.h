@@ -65,9 +65,9 @@ public:
 	void TryCloseStorage(IStorageInterface* StorageInterface);
 
 private:
-	/**
-	 * List of opened storages
-	 */
+	
+	// List of opened storages
+	// Client only
 	TArray<TWeakInterfacePtr<IStorageInterface>> OpenedStorages;
 
 	FTimerHandle ContainerAccessibilityTimerHandle;
@@ -75,7 +75,15 @@ private:
 	void UpdateContainerAccessibility();
 
 	void OnOpenedContainerAccessibilityUpdated(IStorageInterface* StorageInterface);
+	
+	UFUNCTION(Server, Reliable)
+	void ServerOpenWorldStorage(UObject* StorageInterfaceObject);
 
+	UFUNCTION(Server, Unreliable)
+	void ServerCloseWorldStorage(UObject* StorageInterfaceObject);
+	
+	UFUNCTION(Client, Reliable)
+	void ClientOnExternalStorageOpened(UObject* StorageInterfaceObject);
 #pragma endregion
 
 #pragma region Input

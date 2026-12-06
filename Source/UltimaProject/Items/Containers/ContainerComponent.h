@@ -4,6 +4,7 @@
 #include "StorageSettingsDataAsset.h"
 #include "ContainerTypes.h"
 #include "Interfaces/StorageInterface.h"
+#include "Iris/ReplicationState/IrisFastArraySerializer.h"
 #include "Net/Serialization/FastArraySerializer.h"
 #include "UltimaProject/Items/Common/ItemData.h"
 
@@ -208,7 +209,7 @@ class UContainerComponent :
 protected:
 	UPROPERTY(VisibleAnywhere)
 	FContainerSettings Settings;
-	
+
 	UPROPERTY(VisibleAnywhere)
 	EContainerNamedSlot Slot;
 
@@ -233,12 +234,6 @@ protected:
 	// When all the essential data was replicated
 	virtual void OnClientReady();
 
-	UFUNCTION(BlueprintCallable, BlueprintPure)
-	virtual int32 GetSlotsTotal() const;
-
-	uint32 GetSlotsInUse() const;
-	uint32 GetSlotsAvailable() const;
-
 public:
 	UContainerComponent();
 
@@ -256,12 +251,13 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FOnLiquidsChanged OnLiquidsChanged;
-	
+
 	// UActorComponent
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual bool ReplicateSubobjects(class UActorChannel* Channel, class FOutBunch* Bunch, FReplicationFlags* RepFlags) override;
 	virtual void BeginPlay() override;
 	// ~UActorComponent
-	
+
 	virtual bool IsAccessible(const AController* Instigator) const;
 
 	virtual void OnClientOpened(class AUPPlayerController* Instigator);
@@ -299,8 +295,9 @@ public:
 	virtual FVector GetContainerOrigin() const;
 	IStorageInterface* GetOwnerInterface() const;
 	int32 GenerateItemHandle();
-	
+
 	virtual void InitializeSettings(EContainerNamedSlot InSlot, const FContainerSettings& InSettings);
+
 	EContainerNamedSlot GetSlot() const
 	{
 		return Slot;
@@ -314,6 +311,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintPure)
 	virtual TArray<FContainerItemData> GetItemsForDisplay(AController* InstigatorController);
+
+	UFUNCTION(BlueprintCallable, BlueprintPure)
+	virtual int32 GetSlotsTotal() const;
+
+	uint32 GetSlotsInUse() const;
+	uint32 GetSlotsAvailable() const;
 
 	UFUNCTION(BlueprintCallable, BlueprintPure)
 	virtual const TArray<FContainerLiquidData>& GetLiquids() const;

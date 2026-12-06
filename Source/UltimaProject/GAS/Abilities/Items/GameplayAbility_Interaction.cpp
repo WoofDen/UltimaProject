@@ -13,10 +13,7 @@
 
 bool FGameplayAbilityTargetData_Interaction::NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
 {
-	// TODO impl. operator
-	Ar << ItemDataVariation.Item;
-	Ar << ItemDataVariation.ContainerComponent;
-	Ar << ItemDataVariation.ContainerItemHandle;
+	Ar << ItemDataVariation;
 	
 	return true;
 }

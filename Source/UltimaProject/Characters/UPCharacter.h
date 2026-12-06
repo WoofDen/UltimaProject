@@ -4,20 +4,14 @@
 
 // Game includes
 #include "UltimaProject/Framework/UPPlayerController.h"
-#include "UltimaProject/GAS/Attributes/UPBaseAttributeSet.h"
-#include "UltimaProject/SkillSystem/SkillSystemComponent.h"
-#include "UltimaProject/GAS/UPAbilitySystemComponent.h"
 
 // Engine includes
 #include "Camera/CameraComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/SpringArmComponent.h"
-#include "AbilitySystemInterface.h"
 
 // Generated include
 #include "UPCharacter.generated.h"
-
-class UInventoryContainerComponent;
 
 UCLASS(Blueprintable, BlueprintType)
 class ULTIMAPROJECT_API AUPCharacter : public ACharacter, public IStorageInterface
@@ -76,7 +70,7 @@ public:
 
 protected:
 	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_InventoryComponent, Transient)
-	TObjectPtr<UInventoryContainerComponent> InventoryComponent;
+	TObjectPtr<UContainerComponent> InventoryComponent;
 
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UStorageSettingsDataAsset> PlayerStorageSettings;
@@ -86,7 +80,7 @@ protected:
 
 public:
 	UFUNCTION(BlueprintCallable)
-	FORCEINLINE UInventoryContainerComponent* GetInventoryComponent() const { return InventoryComponent; };
+	FORCEINLINE UContainerComponent* GetInventoryComponent() const { return InventoryComponent; };
 
 	// IStorageActorInterface
 	virtual UContainerComponent* GetContainerComponent_Implementation(EContainerNamedSlot Slot) const override;

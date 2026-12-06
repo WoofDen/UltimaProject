@@ -2,6 +2,7 @@
 #include "Net/UnrealNetwork.h"
 #include "ItemFactoryHelper.h"
 #include "TimerManager.h"
+#include "UltimaProject/Common/Globals.h"
 #include "UltimaProject/Common/Macro.h"
 #include "UltimaProject/World/HeartbeatSystem/HeartbeatItemProcessor.h"
 
@@ -15,6 +16,7 @@ AItem::AItem()
 	SphereComponent->SetCollisionResponseToAllChannels(ECR_Ignore);
 	SphereComponent->SetCollisionObjectType(ECC_WorldDynamic);
 	SphereComponent->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	SphereComponent->SetCollisionResponseToChannel(ECC_InteractableChannel, ECR_Block);
 
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>("StaticMeshComponent");
 	StaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);

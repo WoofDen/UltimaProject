@@ -26,6 +26,13 @@ public:
 	virtual const UStorageSettingsDataAsset* GetStorageSettingsDataAsset() const;
 	virtual bool IsStorageAccessible(const AController* Instigator) const;
 
+	// On storage opened
+	// Client & server for external containers
+	// Client only for personal containers
 	virtual void OnOpened(AController* Instigator);
+	
+	// On storage closed
+	// Client & server for external containers
+	// Client only for personal containers
 	virtual void OnClosed(AController* Instigator);
 };

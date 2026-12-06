@@ -8,13 +8,12 @@
 #include "UltimaProject/Common/Globals.h"
 #include "UltimaProject/Common/InputHelpersFunctionLibrary.h"
 #include "UltimaProject/Common/Macro.h"
+#include "UltimaProject/GAS/UPAbilitySystemComponent.h"
 #include "UltimaProject/GAS/Abilities/Items/GameplayAbility_Drop.h"
 #include "UltimaProject/GAS/Abilities/Items/GameplayAbility_Pickup.h"
 #include "UltimaProject/GAS/Abilities/Items/GameplayAbility_Relocate.h"
 #include "UltimaProject/Items/ActionProcessors/ContextActionHandler.h"
 #include "UltimaProject/Items/Containers/ContainerComponent.h"
-#include "UltimaProject/Items/Containers/Components/ExternalContainerComponent.h"
-#include "UltimaProject/Items/Containers/Components/InventoryContainerComponent.h"
 #include "UltimaProject/Items/Containers/Interfaces/StorageInterface.h"
 #include "UltimaProject/UI/HUD/CursorWidget.h"
 #include "UltimaProject/UI/HUD/GameplayHUDWidget.h"
@@ -159,7 +158,8 @@ void AUPPlayerController::TryOpenStorage(IStorageInterface* StorageInterface, ES
 		bResult = GameplayHUDWidgetInstance->AddStorageWidget(StorageInterface);
 		break;
 	case EStorageRelation::InWorldContainer:
-		// TODO
+		bResult = false;
+		ServerOpenWorldStorage(Cast<UObject>(StorageInterface));
 		break;
 	case EStorageRelation::Invalid:
 		UE_LOG(LogController, Error, TEXT("Invalid container type"));
@@ -221,6 +221,37 @@ void AUPPlayerController::OnOpenedContainerAccessibilityUpdated(IStorageInterfac
 
 	// Container is no longer accessible
 	TryCloseStorage(StorageInterface);
+}
+
+void AUPPlayerController::ServerCloseWorldStorage_Implementation(UObject* StorageInterfaceObject)
+{
+	IStorageInterface* StorageInterface = Cast<IStorageInterface>(StorageInterfaceObject);
+	NULLCHECK(StorageInterface);
+	
+	StorageInterface->OnClosed(this);
+}
+
+void AUPPlayerController::ServerOpenWorldStorage_Implementation(UObject* StorageInterfaceObject)
+{
+	IStorageInterface* StorageInterface = Cast<IStorageInterface>(StorageInterfaceObject);
+	NULLCHECK(StorageInterface);
+	
+	if (!StorageInterface->IsStorageAccessible(this))
+	{
+		return;
+	}
+
+	StorageInterface->OnOpened(this);
+	ClientOnExternalStorageOpened(StorageInterfaceObject);
+}
+
+void AUPPlayerController::ClientOnExternalStorageOpened_Implementation(UObject* StorageInterfaceObject)
+{
+	IStorageInterface* StorageInterface = Cast<IStorageInterface>(StorageInterfaceObject);
+	NULLCHECK(StorageInterface);
+	
+	StorageInterface->OnOpened(this);
+	OpenedStorages.Add(StorageInterface);
 }
 
 // TODO this one shouldn't be there
