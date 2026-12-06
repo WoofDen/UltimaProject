@@ -86,7 +86,7 @@ bool UGameplayAbility_Pickup::CanPerformPickup()
 	// If item itself is a container, do not allow pickup unless its empty
 	if (Item->Implements<UStorageInterface>())
 	{
-		if (UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(Item, EContainerNamedSlot::MainItemContainer))
+		if (UContainerComponent* ContainerComponent = IStorageInterface::Execute_GetContainerComponent(Item, EContainerNamedSlot::MainContainer))
 		{
 			if (!ContainerComponent->IsEmpty())
 			{

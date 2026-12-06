@@ -26,8 +26,14 @@ public:
 	UFUNCTION(BlueprintImplementableEvent)
 	TArray<UContainerWidget*> GetContainerWidgets() const;
 
+	UFUNCTION(BlueprintPure)
+	UObject* GetStorageInterfaceObject() const
+	{
+		return Cast<UObject>(StorageInterface.Get());
+	}
+	
 protected:
-	TWeakInterfacePtr<IStorageInterface> StorageActor;
+	TWeakInterfacePtr<IStorageInterface> StorageInterface;
 
 	UPROPERTY(BlueprintReadOnly, meta=(BindWidget))
 	TObjectPtr<UCanvasPanel> StorageCanvas;

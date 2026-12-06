@@ -45,12 +45,12 @@ struct FContainerSettings
 	float DefaultLiquidCapacity = 0.f;
 };
 
-UENUM()
+UENUM(BlueprintType)
 enum class EContainerNamedSlot : uint8
 {
 	MainContainer = 0,
-	MainItemContainer = 1,
-	MainLiquidContainer = 2,
+	// MainItemContainer = 1,
+	// MainLiquidContainer = 2,
 
 	CraftingInput0 = 50,
 	CraftingInput1 = 51,

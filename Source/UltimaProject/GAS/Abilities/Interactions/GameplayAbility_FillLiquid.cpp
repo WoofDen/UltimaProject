@@ -41,14 +41,14 @@ void UGameplayAbility_FillLiquid::TryFillFromActor(AActor* SourceActor, float Am
 
 	if (SourceActor && SourceActor->Implements<UStorageInterface>())
 	{
-		SourceContainer = IStorageInterface::Execute_GetContainerComponent(SourceActor, EContainerNamedSlot::MainLiquidContainer);
+		SourceContainer = IStorageInterface::Execute_GetContainerComponent(SourceActor, EContainerNamedSlot::AnyLiquidContainer);
 	}
 
 	if (AActor* TargetActor = InteractionTargetData.ItemDataVariation.Item.Get())
 	{
 		if (TargetActor->Implements<UStorageInterface>())
 		{
-			TargetContainer = IStorageInterface::Execute_GetContainerComponent(TargetActor, EContainerNamedSlot::MainLiquidContainer);
+			TargetContainer = IStorageInterface::Execute_GetContainerComponent(TargetActor, EContainerNamedSlot::AnyLiquidContainer);
 		}
 	}
 

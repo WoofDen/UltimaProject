@@ -30,7 +30,6 @@ UContainerComponent* AUPCharacter::GetContainerComponent_Implementation(EContain
 	switch (Slot)
 	{
 	case EContainerNamedSlot::MainContainer:
-	case EContainerNamedSlot::MainItemContainer:
 	case EContainerNamedSlot::AnyItemContainer:
 		return InventoryComponent;
 	default:

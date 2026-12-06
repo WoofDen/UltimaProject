@@ -32,7 +32,7 @@ protected:
 	void HandleContainerItemsChange();
 
 public:
-	UPROPERTY(EditInstanceOnly)
+	UPROPERTY(EditInstanceOnly, BlueprintReadWrite)
 	EContainerNamedSlot ContainerNamedSlot;
 
 	void SetContainerComponent(UContainerComponent* InContainerComponent);

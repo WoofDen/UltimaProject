@@ -19,7 +19,7 @@ AExternalStorage::AExternalStorage()
 void AExternalStorage::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
+
 	DOREPLIFETIME(ThisClass, ContainerComponents);
 }
 
@@ -40,6 +40,11 @@ void AExternalStorage::PostInitializeComponents()
 
 	for (const auto& ContainerPair : StorageSettingsAsset->Containers)
 	{
+		if (!ensureAlways(ContainerPair.Value.ContainerComponentClass))
+		{
+			continue;
+		}
+
 		UContainerComponent* ContainerComponent = NewObject<UContainerComponent>(this, ContainerPair.Value.ContainerComponentClass, *ContainerPair.Value.ContainerComponentName);
 
 		ContainerComponent->InitializeSettings(ContainerPair.Key, ContainerPair.Value);

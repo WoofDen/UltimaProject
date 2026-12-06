@@ -118,8 +118,13 @@ void AItem::BeginPlay()
 		// Destroy actor if DA class was changed
 		if (DataAsset->ActorClass != GetClass())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Actor item mismatch - item %s is a child of %s, expected %s"), *GetActorNameOrLabel(), GetClass() ? *GetClass()->GetName() : TEXT_EMPTY,
-			       *DataAsset->ActorClass->GetName());
+			UE_LOG(
+				LogTemp,
+				Warning,
+				TEXT("Actor item mismatch - item %s is a child of %s, expected %s"), *GetActorNameOrLabel(),
+				GetClass() ? *GetClass()->GetName() : TEXT_EMPTY,
+				DataAsset->ActorClass ? *DataAsset->ActorClass->GetName() : TEXT_EMPTY
+			);
 
 			Destroy();
 		}

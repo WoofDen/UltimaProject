@@ -13,13 +13,13 @@ void UStorageWidget::InitializeFromStorage(IStorageInterface* InStorageActor)
 	NULLCHECK(InStorageActor);
 
 	// could be initialized only once for now
-	if (StorageActor.IsValid())
+	if (StorageInterface.IsValid())
 	{
 		checkNoEntry()
 		return;
 	}
 
-	StorageActor = InStorageActor;
+	StorageInterface = InStorageActor;
 
 	// Iterate over all configured containers and connect them to their widgets
 	for (UContainerWidget* ContainerWidget : GetContainerWidgets())
